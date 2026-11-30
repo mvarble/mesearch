@@ -103,6 +103,30 @@ export default defineConfig({ plugins: await docsSite() });
 
 `sync` writes a wrapper of a few lines for every route the app ships (`src/routes/…`, `src/params/…`) and for what documents import by `$lib` path (`Statement`, `Proof`, `ModelGraph`, `ImageFigure`, `TrackCard`, `graph/spec`). The site keeps its home page and layout, built from `Shell` and the app's other components (`@mvarble/mesearch-workflow/app/lib/components/…`), its colours (`src/styles/tokens/colors.css`, beside `@mvarble/mesearch-workflow/styles/index.css`), and any route and component of its own. `src/app.d.ts` takes the virtual modules' types with `/// <reference types="@mvarble/mesearch-workflow/ambient" />`.
 
+### Styles
+
+A component styles itself, in its own `<style>`, so its rules reach only its own markup. What it lets a site change is a short list of custom properties, each read with a token as its fallback (`var(--sidebar-link-current, var(--fg-accent))`), and listed at the top of its `<style>`. A site sets them on `:root` in its own stylesheet, or on one component as a Svelte prop (`<Toc --toc-link-current="…" />`):
+
+| component      | properties                                                                           |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `TopBar`       | `--topbar-background`, `--topbar-border`, `--topbar-link-current`                    |
+| `Sidebar`      | `--sidebar-background`, `--sidebar-rule`, `--sidebar-link`, `--sidebar-link-current` |
+| `Shell`        | `--footer-color`, `--footer-border`                                                  |
+| `DocumentPage` | `--doc-rule`, `--doc-reference-target`                                               |
+| `Toc`          | `--toc-link`, `--toc-link-current`                                                   |
+| `PrevNext`     | `--prev-next-border`, `--prev-next-hover`                                            |
+| `PageList`     | `--page-list-border`, `--page-list-hover`                                            |
+| `Timeline`     | `--timeline-line`, `--timeline-event`, `--timeline-setback`                          |
+| `StageRail`    | `--stage-rail-current`, `--stage-rail-approved`                                      |
+| `OpenEntry`    | `--open-entry-background`, `--open-entry-border`                                     |
+| `Statement`    | `--statement-rule`, `--statement-rule-upright`                                       |
+| `Proof`        | `--proof-qed`                                                                        |
+| `DocumentMap`  | `--map-math`, `--map-entry-document`                                                 |
+
+The tokens themselves (`--fg-accent`, `--border`, `--sidebar-width`, …) change every component that falls back to them, and the colour tokens are the site's own (`src/styles/tokens/colors.css`). A rule of the site's that reaches into a component's markup by its classes is not supported: the component's scoped rules outrank it, and its classes may change in any release. Ask for a property instead.
+
+`styles/index.css` keeps global only what no one component renders: the tokens and element defaults; the classes a page's own markup uses (`doc-layout`, `doc-header`, `lede`, `eyebrow`, the landing's `hero` and `landing-*`, `card-grid` and `card`, `chip`, `muted`, `link-list`, `button`, `visually-hidden`), which a site's home page and routes use as well; what the Markdown pipeline writes into a document (prose, code blocks, callouts, tables), which no component's scope reaches; and the graph figures' classes, which a site's own figures share with `ModelGraph`.
+
 The site's `Statement`, `Proof`, `Toc`, `ThemeToggle` and `Icon` share names with [`@mvarble/mesearch-ui`](../ui)'s but not their markup: these are the documentation site's look, which skoro and autonomy-fusion-box had.
 
 ## Development

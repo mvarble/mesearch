@@ -39,3 +39,54 @@
         >
     {/if}<Body />
 </div>
+
+<style>
+    /*
+     * Properties:
+     *   --statement-rule          the rule beside a claim (--fg-accent, faded)
+     *   --statement-rule-upright  the rule beside a definition, a remark or an example (--border-strong)
+     */
+    /* A theorem, a definition: its heading runs into its first line, and claims are set in italics. */
+    .statement {
+        margin: var(--space-6) 0;
+        padding: 0.1em 0 0.1em var(--space-4);
+        border-left: 2px solid
+            var(--statement-rule, color-mix(in srgb, var(--fg-accent) 45%, transparent));
+        font-style: italic;
+        scroll-margin-top: 5rem;
+
+        &.upright {
+            border-left-color: var(--statement-rule-upright, var(--border-strong));
+            font-style: normal;
+        }
+
+        :global(.math-tag) {
+            font-style: normal;
+        }
+
+        > :global(:first-child:not(.statement-heading)) {
+            margin-top: 0;
+        }
+
+        > :global(:last-child) {
+            margin-bottom: 0;
+        }
+
+        .statement-heading + :global(p) {
+            display: inline;
+        }
+    }
+
+    .statement-heading {
+        display: inline-block;
+        margin-right: 0.3em;
+        font-style: normal;
+        font-weight: 650;
+        color: var(--fg-1);
+    }
+
+    .statement-title {
+        margin-left: 0.3em;
+        font-weight: 400;
+    }
+</style>
