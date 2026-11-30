@@ -53,3 +53,54 @@
         <a href={resolve('/llms-full.txt')}>llms-full.txt</a> (every page, as Markdown).
     </p>
 </footer>
+
+<style>
+    /*
+     * Properties:
+     *   --footer-color   the footer's text (--fg-3)
+     *   --footer-border  the rule above it (--border)
+     */
+    .skip-link {
+        position: absolute;
+        left: var(--space-4);
+        top: -3rem;
+        z-index: 100;
+        padding: var(--space-2) var(--space-4);
+        background: var(--bg-accent);
+        color: var(--fg-on-accent);
+        border-radius: var(--radius);
+
+        &:focus {
+            top: var(--space-2);
+        }
+    }
+
+    .shell {
+        flex: 1;
+        display: flex;
+        width: 100%;
+        max-width: var(--page-max-width);
+        margin: 0 auto;
+
+        &.landing {
+            max-width: none;
+        }
+    }
+
+    main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .site-footer {
+        padding: var(--space-6) var(--gutter);
+        border-top: 1px solid var(--footer-border, var(--border));
+        font: var(--font-small);
+        color: var(--footer-color, var(--fg-3));
+        text-align: center;
+
+        p + p {
+            margin-top: var(--space-1);
+        }
+    }
+</style>

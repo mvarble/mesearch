@@ -182,3 +182,123 @@
         <Toc headings={data.headings} />
     </aside>
 </div>
+
+<style>
+    /*
+     * Properties:
+     *   --doc-rule                the rules above its context and its footer (--border)
+     *   --doc-reference-target    the reference a citation jumped to (--bg-accent-soft)
+     */
+    .doc-aside {
+        display: none;
+
+        @media (min-width: 1200px) {
+            display: block;
+            flex: 0 0 var(--toc-width);
+        }
+    }
+
+    .breadcrumb {
+        font: var(--font-tiny);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: var(--space-2);
+    }
+
+    .breadcrumb .sep {
+        margin: 0 0.4em;
+        color: var(--fg-4);
+    }
+
+    .callout.revised {
+        margin-bottom: var(--space-8);
+    }
+
+    .doc-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin-top: var(--space-3);
+        font: var(--font-small);
+        color: var(--fg-3);
+    }
+
+    .doc-builds-on {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        margin-top: var(--space-3);
+
+        .label {
+            font: var(--font-tiny);
+            color: var(--fg-3);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+    }
+
+    .doc-context {
+        margin-top: var(--space-12);
+        padding-top: var(--space-6);
+        border-top: 1px solid var(--doc-rule, var(--border));
+
+        h2 {
+            font: var(--font-h3);
+            margin: var(--space-6) 0 var(--space-3);
+            color: var(--fg-1);
+        }
+
+        p {
+            color: var(--fg-2);
+            margin: 0 0 var(--space-3);
+        }
+    }
+
+    .references {
+        margin-top: var(--space-12);
+
+        h2 {
+            font: var(--font-h3);
+        }
+
+        ol {
+            padding: 0;
+            list-style: none;
+            font: var(--font-small);
+        }
+
+        li {
+            padding: var(--space-1) 0;
+            scroll-margin-top: 5rem;
+
+            &:target {
+                background: var(--doc-reference-target, var(--bg-accent-soft));
+            }
+        }
+
+        .reference-label {
+            margin-right: var(--space-2);
+            color: var(--fg-3);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .doc-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-6);
+        margin-top: var(--space-12);
+        padding-top: var(--space-4);
+        border-top: 1px solid var(--doc-rule, var(--border));
+        font: var(--font-small);
+
+        a {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2);
+            color: var(--fg-3);
+        }
+    }
+</style>

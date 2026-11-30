@@ -1,6 +1,18 @@
-/* The documentation site's stylesheet. Every rule refers to the tokens, and never to a raw colour:
- * the site defines the colour tokens itself (`src/styles/tokens/colors.css`, which its own
- * `src/styles/index.css` imports beside this file). */
+/* The documentation site's global stylesheet. A component styles itself, in its own `<style>`,
+ * and reads the properties it lists there, each falling back to a token; what is here is what no
+ * one component renders:
+ *
+ * - the tokens and the element defaults every page starts from;
+ * - the classes a page's own markup uses (`layout.css`, and the cards, chips, statuses and lists
+ *   of links in `utils/`), which a site's home page and its own routes use too;
+ * - what the Markdown pipeline writes into a document (`text.css`, `code.css`, the callouts and
+ *   the tables), which no component's styles can reach;
+ * - the graph figures' vocabulary (`utils/graph.css`), shared by `ModelGraph` and any figure a
+ *   site draws in the same style.
+ *
+ * Every rule refers to the tokens, and never to a raw colour: the site defines the colour tokens
+ * itself (`src/styles/tokens/colors.css`, which its own `src/styles/index.css` imports beside this
+ * file). */
 
 @import './tokens.css';
 @import './katex.css';
@@ -13,5 +25,4 @@
 @import './utils/tables.css';
 @import './utils/cards.css';
 @import './utils/graph.css';
-@import './utils/map.css';
 @import './utils/archive.css';

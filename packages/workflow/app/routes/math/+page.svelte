@@ -54,3 +54,18 @@
         {/if}
     </article>
 </div>
+
+<style>
+    .math-part {
+        margin-top: var(--space-8);
+
+        h2 {
+            margin-bottom: var(--space-2);
+        }
+
+        .part-blurb {
+            margin-bottom: var(--space-4);
+            color: var(--fg-3);
+        }
+    }
+</style>

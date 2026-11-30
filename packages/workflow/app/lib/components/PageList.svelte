@@ -33,3 +33,55 @@
 {:else}
     <p class="muted">{empty}</p>
 {/if}
+
+<style>
+    /*
+     * Properties:
+     *   --page-list-border  around each page (--border)
+     *   --page-list-hover   around the page under the pointer (--fg-accent)
+     */
+    .page-list {
+        list-style: none;
+        display: grid;
+        gap: var(--space-2);
+
+        a {
+            display: grid;
+            grid-template-columns: 2.5rem 1fr;
+            column-gap: var(--space-2);
+            padding: var(--space-4);
+            border: 1px solid var(--page-list-border, var(--border));
+            border-radius: var(--radius);
+
+            &:hover {
+                border-color: var(--page-list-hover, var(--fg-accent));
+                text-decoration: none;
+            }
+        }
+
+        &:not(.numbered) a {
+            grid-template-columns: 1fr;
+        }
+
+        .title .chip {
+            margin-left: var(--space-2);
+            font-weight: 500;
+        }
+
+        .index {
+            grid-row: span 2;
+            font-family: var(--font-family-mono);
+            color: var(--fg-4);
+        }
+
+        .title {
+            font-weight: 600;
+            color: var(--fg-1);
+        }
+
+        .summary {
+            font: var(--font-small);
+            color: var(--fg-3);
+        }
+    }
+</style>

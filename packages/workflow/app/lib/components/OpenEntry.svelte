@@ -33,3 +33,41 @@
         </p>
     {/if}
 </article>
+
+<style>
+    /*
+     * Properties:
+     *   --open-entry-background  behind it (--bg-2)
+     *   --open-entry-border      around it (--border)
+     */
+    /* An entry in progress, on the home page. */
+    .open-entry {
+        margin-bottom: var(--space-4);
+        padding: var(--space-4);
+        border: 1px solid var(--open-entry-border, var(--border));
+        border-radius: var(--radius-lg);
+        background: var(--open-entry-background, var(--bg-2));
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-3);
+            font: var(--font-h3);
+        }
+
+        .open-count {
+            margin: var(--space-3) 0 var(--space-2);
+            color: var(--fg-2);
+        }
+
+        .open-questions {
+            margin: 0 0 var(--space-3);
+            padding-left: 1.4em;
+        }
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+    }
+</style>
