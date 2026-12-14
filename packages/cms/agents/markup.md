@@ -1,6 +1,6 @@
 # Mathematics, statements and citations
 
-How mathematics, numbered equations, statements and proofs, and citations are written in any site whose content goes through `@mvarble/mesearch-cms`: mesearch's notes sites and the documentation sites of `@mvarble/mesearch-workflow` alike.
+How mathematics is written and its equations laid out, and how numbered equations, statements and proofs, and citations are written, in any site whose content goes through `@mvarble/mesearch-cms`: mesearch's notes sites and the documentation sites of `@mvarble/mesearch-workflow` alike.
 
 This file belongs to `@mvarble/mesearch-cms` and is replaced with the current version whenever the site's tool brings its agent files up to date, so it is never edited in a project.
 Three things differ from site to site, and the site's own conventions say what they are: where the site-wide KaTeX macros are defined, how another document is named in a reference (its _key_), and where the `Statement` and `Proof` components are imported from.
@@ -48,6 +48,44 @@ Refer to it as `[](eq:additivity)`, which renders as its number, as in "(2)".
 From another document, put that document's key before the equation's slug: `[](eq:<key>/<equation-slug>)`.
 A tag after `\end{aligned}` or `\end{gathered}` numbers the whole block.
 Number only the equations that are referred to.
+
+## Laying out equations
+
+Lay equations out so that they read the way the argument runs:
+
+- **Chains are displayed.**
+  A chain of equations, `a = b = c`, never goes inline, least of all one with stacked vectors.
+  An equation between stacked vectors is displayed even when it is a single equality.
+  A lone short equation, such as $w^\top x = \lvert x \rvert^2 - \alpha x_1$, may stay in the sentence.
+- **A short chain takes one line.**
+  If the reader can take it in at once, it goes on one line.
+  Several such chains in a row go in one `gathered` block, a chain to a row.
+  Give a chain one relation per row, in `aligned`, only when it is a derivation to follow step by step or too wide for one line.
+- **Align on the last relation of the first row.**
+  When the first row holds several relations, the `&` goes before the last of them, so that the next row continues from it:
+
+  ```
+  $$
+  	\begin{aligned}
+  		a = b + c + d &= f + g \\
+  		&= h + i .
+  	\end{aligned}
+  $$
+  ```
+
+  Never put it before the first, as in `a &= b + c + d = f + g`.
+
+- **Prose separates equations that do not continue each other.**
+  Write the first in a display, then "and" or "where", then the second, rather than aligning them together or setting them side by side with `\qquad`.
+  There are two exceptions.
+  Short definitions that fit side by side, such as a small example's $A$ and $b$, may share a display with `\qquad` between them.
+  A parallel pair that shares one `@tag` goes in a `gathered` block.
+  A tag after `\end{aligned}` or `\end{gathered}` numbers the whole block.
+- **Commas stack blocks.**
+  The tuple $(v, u)$ is the column vector with $v$ above $u$; never write it with semicolons.
+  Say so where a document first uses one.
+  Write a row by juxtaposition, as in $[A \;\, b]$.
+  Matrices and displayed vectors use `bmatrix`.
 
 ## Statements and proofs
 

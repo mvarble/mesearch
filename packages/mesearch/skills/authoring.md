@@ -59,7 +59,7 @@ Write in the register of a textbook: impersonal third-person exposition in compl
 
 ## Mathematics, statements and citations
 
-`markup.md`, beside this file, says how mathematics, numbered equations, statements and proofs, and citations are written. In a mesearch site:
+`markup.md`, beside this file, says how mathematics is written and laid out, and how numbered equations, statements and proofs, and citations are written. In a mesearch site:
 
 - The site-wide KaTeX macros are in `mesearch.config.ts`, under `katexMacros`.
 - Another document is named by its folder under `content/`: an equation in a concept is `eq:concepts/<slug>/<equation-slug>`, one in a writeup is `eq:writeups/<slug>/<equation-slug>`, and statements are named the same way, as `statement:concepts/<slug>/<statement-slug>`.

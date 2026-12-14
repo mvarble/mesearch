@@ -116,7 +116,7 @@ Beside each new `index.md`, write a `description.md`: one or two plain sentences
 
 ## Conventions
 
-Before writing anything, read `authoring.md` and `markup.md`, which sit beside this file, and follow them: `authoring.md` says where documents go and how their frontmatter, links, prose and plots are written in a mesearch site, and `markup.md` how mathematics, numbered equations, statements, proofs and citations are written.
+Before writing anything, read `authoring.md` and `markup.md`, which sit beside this file, and follow them: `authoring.md` says where documents go and how their frontmatter, links, prose and plots are written in a mesearch site, and `markup.md` how mathematics is written and laid out, and how numbered equations, statements, proofs and citations are written.
 
 ## Structure and prose
 
