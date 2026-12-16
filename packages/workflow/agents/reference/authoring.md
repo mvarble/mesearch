@@ -1,7 +1,7 @@
 # Writing a project's documentation
 
 How the documents in `site/content/` are written in a project documented through `@mvarble/mesearch-workflow`: what each kind promises, where it goes, its frontmatter, links, prose, callouts, code and figures.
-`markup.md`, beside this file, says how mathematics, numbered equations, statements and citations are written.
+`markup.md`, beside this file, says how mathematics is written and laid out, and how numbered equations, statements and citations are written.
 
 This file and `markup.md` belong to the package, and `mesearch-wf sync` replaces them with the current version, so they are never edited here.
 The project's own conventions are in `.agents/reference/authoring.md`: what its site is for, its tracks, its notation, and anything it does differently.
