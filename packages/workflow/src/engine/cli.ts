@@ -803,6 +803,16 @@ function check(root: string, args: Args, io: Output): Result {
         }
     }
     problems.push(...managedProblems(root));
+    // Not a problem, since an entry merged the old way keeps its record: a note of it.
+    for (const [slug, workflow] of workflows) {
+        const lost = danglingCommits(root, workflow);
+        if (lost.length) {
+            io.say(
+                `'${slug}' records commits not in this repository (${lost.join(', ')}); ` +
+                    'entries merge without squashing or rebasing.',
+            );
+        }
+    }
     if (args.flags.merge && active) {
         const stage = workflows.get(active)?.stage;
         problems.push(
@@ -818,6 +828,20 @@ function check(root: string, args: Args, io: Output): Result {
     }
     io.say(`wf check: ok${active ? ` ('${active}' at ${workflows.get(active)?.stage})` : ''}.`);
     return io.result(0);
+}
+
+// The commits an entry's record names, at its approvals and in its history, that the repository
+// does not have: a branch squashed or rebased as it merged leaves its record pointing at commits
+// that are gone.
+function danglingCommits(root: string, workflow: Workflow): string[] {
+    const named = [
+        ...Object.values(workflow.approvals).map((approval) => approval?.commit),
+        ...workflow.events.map((event) => event.commit),
+    ];
+    return [...new Set(named)].filter(
+        (commit): commit is string =>
+            !!commit && tryGit(root, 'cat-file', '-e', `${commit}^{commit}`) === undefined,
+    );
 }
 
 // Managed files changed since `mesearch-wf sync` wrote them: they are the package's, and a change

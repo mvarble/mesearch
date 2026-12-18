@@ -1,5 +1,6 @@
 // What the engine adds to what skoro and the box had: managed files, `kinds`, a config loaded
-// from the project with nothing installed, and restating a done entry's index.
+// from the project with nothing installed, restating a done entry's index, and the commits a
+// record names that history has lost.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -239,4 +240,19 @@ test('a publish restates a done entry’s index only when it lists it under amen
     commit();
     const check = r.wf('check', '--base', 'main', '--merge');
     assert.equal(check.code, 0, check.stderr);
+});
+
+test('check names the commits a record holds that history does not, and fails nothing', () => {
+    const r = repo();
+    doneDecision(r, 'deadbee');
+    const check = r.wf('check', '--base', 'main');
+    assert.equal(check.code, 0, check.stderr);
+    assert.match(
+        check.stdout,
+        /'old' records commits not in this repository \(deadbee\); entries merge without squashing or rebasing\./,
+    );
+    // A record whose commits are all in history says nothing of it.
+    const kept = repo();
+    doneDecision(kept);
+    assert.doesNotMatch(kept.wf('check', '--base', 'main').stdout, /records commits/);
 });
