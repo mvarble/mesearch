@@ -400,7 +400,7 @@ test('an entry amends a done entry only at its publish stage', () => {
         0,
         'a statement embedded in the entry',
     );
-    assert.equal(guard(`${entry}/index.md`).code, 2, 'only its documents and statements');
+    assert.equal(guard(`${entry}/index.md`).code, 0, 'its index, whose prose links too');
     assert.equal(guard(`${entry}/workflow.json`).code, 2);
 });
 
@@ -437,18 +437,18 @@ test('an amendment is listed under amends, and recorded when the publish is appr
             `---\ntitle: A design\npages: [guide/first-model]\namends: [${amends}]\n---\n\nA position.\n`,
         );
     listing(
-        'archive/normal/math, archive/normal/plan, archive/normal/index, archive/design/writeup',
+        'archive/normal/math, archive/normal/plan, archive/normal/workflow, archive/design/writeup',
     );
     r.commit();
     const wrong = r.wf('approve', '--base', 'main').stderr;
     assert.match(wrong, /amends 'archive\/normal\/plan', which this branch did not change/);
     assert.match(
         wrong,
-        /'archive\/normal\/index' under `amends`, which names no document or statement/,
+        /'archive\/normal\/workflow' under `amends`, which names no document, index or statement/,
     );
     assert.match(
         wrong,
-        /'archive\/design\/writeup' under `amends`, which names no document or statement/,
+        /'archive\/design\/writeup' under `amends`, which names no document, index or statement/,
     );
 
     write(
