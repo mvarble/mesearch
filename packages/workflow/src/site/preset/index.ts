@@ -24,6 +24,7 @@ import {
     type Doctype,
     type PageTarget,
     type Preset,
+    type ResolvedRef,
     type Resolver,
     type SourceFile,
     type Store,
@@ -70,6 +71,11 @@ export interface SitePresetOptions {
     // Where a document's dates come from when its frontmatter is silent. Git
     // history, then file times, by default.
     dates?: DateProvider;
+    // Every archive entry stands alone: a link out of an entry is an error. Without it, the
+    // build warns once of each, through `warn`.
+    standalone?: boolean;
+    // Where a warning goes; the console's, prefixed as the content database's own, by default.
+    warn?: (message: string) => void;
 }
 
 export const DEFAULT_DOCUMENTS: Record<string, string> = {
@@ -115,7 +121,7 @@ type Place =
 // `katex_macros`. A page also needs an `order` within its track, and a math
 // note a `part` and an `order` within it; an entry may list the `pages` it
 // changed, the earlier entries it `revises`, and what it `amends` in entries
-// that were done. A page that
+// that were done, to restate them so that they stand alone. A page that
 // moved lists the keys it had under `formerly`, so that an entry, frozen once
 // done, still names it by the key it had then. A bare slug
 // in `depends_on` names a math note, in `revises` an entry; anything else is
@@ -126,6 +132,13 @@ type Place =
 // its own place or after it. A page's `depends_on` likewise names no page of
 // its own track at its place or after it.
 //
+// An archive entry is a standalone story. Its documents (its `index`, its
+// stage documents and its statements) refer to the entry itself and to earlier
+// entries that are done, whose documents are frozen too, and never to math
+// notes or pages, which keep changing: an entry says the mathematics it needs
+// in its own words. An earlier entry is one the entry `revises`, or one
+// finished on or before the day it started. Pages may link into the archive.
+//
 // Each document numbers its own equations and statements, as mesearch's do.
 export function docsPreset(options: SitePresetOptions): Preset {
     const contentDir = (options.contentDir ?? 'content').replace(/\/+$/, '');
@@ -135,6 +148,9 @@ export function docsPreset(options: SitePresetOptions): Preset {
     const documentTitles = options.documents ?? DEFAULT_DOCUMENTS;
     const statementComponent = options.statementComponent ?? '$lib/components/Statement.svelte';
     let dates = options.dates;
+    const warn = options.warn ?? ((message: string) => console.warn(`cms: ${message}`));
+    // What has been warned of already, so that a dev server's rescans do not repeat it.
+    const warned = new Set<string>();
 
     for (const track of tracks) {
         if (RESERVED.includes(track) || !/^[a-z0-9-]+$/.test(track)) {
@@ -477,24 +493,95 @@ export function docsPreset(options: SitePresetOptions): Preset {
             }
         }
         checkOrder(store, [...all.values()]);
+        checkStandalone(store, entries);
         store.collection<Graph>('graph').set('graph', graphOf(store, [...all.values()]));
     }
 
     // The entry an `amends` item names, by key: `archive/<slug>/<name>` is one of its documents,
-    // and `archive/<slug>/statements/<name>` one of its statements.
+    // `archive/<slug>/index` its `index`, and `archive/<slug>/statements/<name>` one of its
+    // statements.
     function amendedEntry(store: Store, from: SiteDocument, ref: string): string | undefined {
         const all = documents(store);
         const statement = /^(archive\/[a-z0-9-]+)\/statements\/([a-z0-9-]+)$/.exec(ref);
-        const entry = statement ? statement[1]! : ref.split('/').slice(0, 2).join('/');
+        const index = /^(archive\/[a-z0-9-]+)\/index$/.exec(ref);
+        const entry = statement?.[1] ?? index?.[1] ?? ref.split('/').slice(0, 2).join('/');
         const named = statement
             ? hasFile(store, `${contentDir}/${ref}.md`)
-            : all.get(ref)?.kind == 'entry-document';
+            : index
+              ? true
+              : all.get(ref)?.kind == 'entry-document';
         if (named && all.get(entry)?.kind == 'entry' && entry != from.key) return entry;
         store.error(
             from.filename,
             `${from.filename}: \`amends\` entry '${ref}' names no document or statement of another entry.`,
         );
         return undefined;
+    }
+
+    // What an entry's documents refer to outside the entry and the earlier, done entries: an
+    // error where every entry stands alone, and otherwise a warning, given once.
+    function checkStandalone(store: Store, entries: SiteEntry[]) {
+        const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+        const archive = `${contentDir}/archive/`;
+        // The entry a file sits in, by key.
+        const entryOfFile = (id: string) =>
+            id.startsWith(archive)
+                ? `archive/${id.slice(archive.length).split('/')[0]}`
+                : undefined;
+        const problems: { file: string; message: string }[] = [];
+        for (const entry of entries) {
+            const started = entry.workflow?.started;
+            // Whether `key`, a document's page, is the entry's own or an earlier, done entry's.
+            const within = (key: string) => {
+                if (key == entry.key || key.startsWith(entry.key + '/')) return true;
+                if (!key.startsWith('archive/')) return false;
+                const owner = byKey.get(key.split('/').slice(0, 2).join('/'));
+                if (!owner || owner.status != 'done') return false;
+                if (entry.revises.includes(owner.key)) return true;
+                const finished = owner.workflow?.finished;
+                return !!finished && !!started && finished <= started;
+            };
+            const outside = (file: string, what: string, target: string) =>
+                problems.push({
+                    file,
+                    message:
+                        `${file}: ${what} '${target}' outside its entry; an archive entry stands ` +
+                        'alone (it may refer to earlier, done entries).',
+                });
+            for (const key of [entry.key, ...entry.documents]) {
+                const record = documents(store).get(key);
+                for (const dependency of record?.dependsOn ?? []) {
+                    if (!within(dependency))
+                        outside(record!.filename, '`depends_on` names', dependency);
+                }
+            }
+            for (const id of store.docs.keys()) {
+                const owner = entryOfFile(id);
+                if (owner == entry.key) {
+                    for (const ref of store.refsOf(id)) {
+                        const target = targetOf(store, ref);
+                        if (target && !within(target.key)) outside(id, 'links to', target.name);
+                    }
+                    continue;
+                }
+                // A document of another's shown in one of the entry's, such as a math note's
+                // statement.
+                const pathname = store.pathnameOf(id);
+                const shown =
+                    pathname !== undefined &&
+                    (pathname == entry.key || pathname.startsWith(entry.key + '/'));
+                if (shown && !(owner && within(owner))) {
+                    outside(store.pages.get(pathname)!.doc, 'shows', id);
+                }
+            }
+        }
+        for (const { file, message } of problems) {
+            if (options.standalone) store.error(file, message);
+            else if (!warned.has(message)) {
+                warned.add(message);
+                warn(message);
+            }
+        }
     }
 
     // The math notes in reading order: by part, then by `order`, then by key.
@@ -664,6 +751,23 @@ function summaryOf(file: SourceFile, fm: Frontmatter): (store: Store) => string 
     const paragraph = file.mdast.children.find((node) => node.type == 'paragraph');
     const nodes: SourceFile['mdast']['children'] = paragraph ? [paragraph] : [];
     return (store) => plainText(nodes, referenceText(store, file.id));
+}
+
+// What a reference points at, as the page it is on (`key`) and as it is named in a message: a
+// link by the page's key, an equation or a statement as written. A citation points at nothing
+// that changes.
+function targetOf(store: Store, ref: ResolvedRef): { key: string; name: string } | undefined {
+    if (ref.resolver == 'page' || ref.resolver == 'section') {
+        const { pathname } = ref.target as PageTarget;
+        return { key: pathname, name: pathname || 'the home page' };
+    }
+    if (ref.resolver == 'equation' || ref.resolver == 'statement') {
+        const { scope, slug } = ref.target as { scope: string; slug: string };
+        const key = store.anchor(ref.resolver, scope, slug)?.page ?? store.pathnameOf(scope);
+        if (key === undefined) return undefined;
+        return { key, name: `${ref.resolver == 'equation' ? 'eq' : 'statement'}:${ref.written}` };
+    }
+    return undefined;
 }
 
 function readWorkflow(store: Store, id: string): WorkflowRecord | undefined {

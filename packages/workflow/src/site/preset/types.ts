@@ -86,9 +86,9 @@ export interface SiteEntry extends Common {
     // change this one's, by key.
     revises: string[];
     revisedBy: string[];
-    // What it changed in entries that were done, to keep their references into the math notes
-    // true: documents by key, statements as `archive/<slug>/statements/<name>`. And the later
-    // entries that amended this one, by key.
+    // What it changed in entries that were done, to restate them so that they stand alone:
+    // documents by key, an entry's `index` as `archive/<slug>/index`, statements as
+    // `archive/<slug>/statements/<name>`. And the later entries that amended this one, by key.
     amends: string[];
     amendedBy: string[];
 }

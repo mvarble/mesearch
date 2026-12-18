@@ -10,7 +10,8 @@
 //     src/lib/components/Logo.svelte  its logo, as `<Logo variant="icon" | "lockup" />`
 //     src/lib/server/site.ts          optional: `hooks`, its own additions to the shared pages
 //     katex.config.ts                 its KaTeX macros, as `{ macros }`
-//     ../workflow.config.ts           the workflow, whose kinds and stages the archive shows
+//     ../workflow.config.ts           the workflow, whose kinds and stages the archive shows, and
+//                                     whether its entries must stand alone
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -102,6 +103,7 @@ export async function docsSite(options: DocsSiteOptions = {}): Promise<Plugin[]>
                 ]),
             ),
             base,
+            standalone: workflow?.standalone ?? false,
         }),
         macros: katex.macros,
         virtualId: '$cms',

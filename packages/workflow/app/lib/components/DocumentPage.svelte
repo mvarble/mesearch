@@ -79,7 +79,7 @@
                 <p class="callout-title">Amended</p>
                 <p>
                     {doc.kind == 'entry' ? 'This entry is' : 'This document is'} kept as it was approved,
-                    but for references in it that have since been brought up to date by:
+                    but for references out of it, since restated in its own words by:
                 </p>
                 <LinkList links={data.amendedBy} />
             </aside>
@@ -141,7 +141,7 @@
                     </ul>
                 {/each}
                 {#if data.amends.length}
-                    <p>The documents of finished entries whose references it brought up to date:</p>
+                    <p>The finished entries it restated, so that each stands alone:</p>
                     <LinkList links={data.amends} />
                 {/if}
                 {#if data.revises.length}
