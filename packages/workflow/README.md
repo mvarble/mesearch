@@ -63,7 +63,7 @@ export default {
     entryFields: { crates: '[]' }, // more frontmatter for a new entry's index.md
     pagesOptional: ['chore'], // kinds whose publish need not change a page
     checks: { publish: (context) => [] }, // the project's own conditions for approving a stage
-    standalone: true, // a link out of an archive entry fails the site's build
+    standalone: true, // a link out of an archive entry is a content error, not a warning
 } satisfies WorkflowConfig;
 ```
 
@@ -74,7 +74,7 @@ export default {
 | `code`, `free`    | What counts as code, and paths open at every stage (a ledger of facts, say).                                                                                                                                                                                                                                                                              |
 | `content`, `math` | `site/content` and `math` by default; `math: false` for a project without math notes.                                                                                                                                                                                                                                                                     |
 | `entryFields`     | Frontmatter `bin/wf start` adds to a new entry.                                                                                                                                                                                                                                                                                                           |
-| `standalone`      | Every archive entry stands alone: its documents link only to themselves and to earlier, done entries. With it, the site's build fails on a link out of an entry; without it, the build warns. `mesearch-wf init` sets it.                                                                                                                                 |
+| `standalone`      | Every archive entry stands alone: its documents link only to themselves and to earlier, done entries. With it, the site's build reports a link out of an entry as a content error, as it does a broken link; without it, as a warning. `mesearch-wf init` sets it.                                                                                        |
 | `checks`          | Per stage, a function of the entry (`root`, `slug`, `index`, `text`, `changed`, `list(field)`) returning problems, which `wf approve` reports beside its own.                                                                                                                                                                                             |
 
 `build` and `publish` are stages the engine knows by name: a build is approved only when every checklist box is ticked and the tree is clean, and a publish only when the pages it changed are listed in the entry's `pages` and what it changed in done entries in its `amends`.

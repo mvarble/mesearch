@@ -102,7 +102,7 @@ What the entry claimed, measured and weighed stays as it was approved; a decisio
   Commit every `workflow.json` it names.
 - Nothing mechanical limits a restatement to links: the person who approves the publish reads the diff.
 - Until every entry is restated, the site's build warns of each link out of one.
-  Once none is left, the project sets `standalone: true` in `workflow.config.ts`, and from then on a link out of an entry fails the build.
+  Once none is left, the project sets `standalone: true` in `workflow.config.ts`, and from then on the build reports a link out of an entry as an error, as it does a broken link.
 
 ## Revisions within a stage
 

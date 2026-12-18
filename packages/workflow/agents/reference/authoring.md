@@ -82,7 +82,7 @@ As `markup.md` says, with this site's particulars:
 - Write links the way the files sit on disk: `[retractions](../../math/retraction/)`, `[the plan](plan.md)`, `[the guide](../../guide/)`.
   The build rewrites them to the site's URLs and reports a link to a document that does not exist.
 - An archive document links only its own entry's documents and earlier, done entries' (`[the plan](plan.md)`, `[the earlier mathematics](../normal/math.md)`).
-  The build warns of a link out of an entry, and fails on one once the project sets `standalone` in `workflow.config.ts`.
+  The build warns of a link out of an entry, and reports it as an error, as it does a broken link, once the project sets `standalone` in `workflow.config.ts`.
 - A section's anchor is its heading in lowercase, with `$` removed and every run of characters other than `a`–`z` and digits turned into one hyphen: `## Fubini's theorem` is `#fubini-s-theorem`.
   Anchors are not checked, so work them out from the heading as written.
 - Never put a link inside a heading.
