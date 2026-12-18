@@ -1,13 +1,12 @@
----
-depends_on: [retraction, math/tangent-space]
----
-
 <script>
 	import Statement from '$lib/components/Statement.svelte';
 	import * as whitening from './statements/whitening.md';
 </script>
 
 The residual is whitened, as [](cite:folland1999) does.
+
+The tangent space $T_\mu M$ at the mean is a vector space, and a retraction $R_\mu \colon T_\mu M \to M$ maps it back onto the manifold, with $R_\mu(0) = \mu$.
+The difference $x \ominus \mu$ is the tangent vector at $\mu$ that the retraction takes to $x$, so the residual lives in a vector space, where $L$ can whiten it.
 
 $$
 	r = L^{-1}(x \ominus \mu) @tag(residual)

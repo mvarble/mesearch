@@ -79,6 +79,16 @@ export default {
 
 `build` and `publish` are stages the engine knows by name: a build is approved only when every checklist box is ticked and the tree is clean, and a publish only when the pages it changed are listed in the entry's `pages` and what it changed in done entries in its `amends`.
 
+### Standalone entries
+
+An archive entry is a standalone story: its documents refer to the entry itself and to earlier entries that are done (one it `revises`, or one finished on or before the day it started), which are frozen as it is, and never to math notes or pages, which keep changing. Pages may link into the archive. The site's build checks every link, `eq:` and `statement:` reference and `depends_on` of an entry's documents, and an entry's branch merges without squashing or rebasing, so that the commits its record names stay in history.
+
+A project whose entries were written before 0.4 moves to this in three steps:
+
+1. Update the package and run `mesearch-wf sync`. The site's build then warns of each link out of an entry, and `bin/wf check` notes the commits a record names that history has lost; neither fails anything.
+2. At some entry's publish, restate the entries that link out: each link becomes prose saying what its target said, and each file changed is listed under `amends` (an entry's `index.md` as `archive/<slug>/index`). What an entry claimed, measured and weighed stays as approved.
+3. When the build warns of none, set `standalone: true` in `workflow.config.ts`, after which a link out of an entry is a content error.
+
 ### Skills
 
 `sync` writes `wf-start`, `wf-approve`, `wf-reopen`, `wf-abandon`, `wf-resume`, `wf-status` and the stage skills `wf-plan`, `wf-build`, `wf-publish` and `wf-writeup`, filled in with the project's name and kinds. A stage skill holds what every project's stage does, and reads `.agents/reference/stages/<stage>.md` for what this project's does besides (what to read first, the plan's template, how a task is checked, which pages a publish changes). A stage only one project has, such as skoro's `math` or a measurement stage, is that project's own skill, written beside the managed ones; it reads `.agents/reference/mesearch/workflow.md` for the procedure.
