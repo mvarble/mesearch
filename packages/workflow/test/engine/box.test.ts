@@ -470,7 +470,7 @@ test('an entry amends a done entry only at its publish stage', () => {
     r.commit();
     assert.equal(guard(`${entry}/measure.md`).code, 0);
     assert.equal(guard(`${entry}/plan.md`).code, 0);
-    assert.equal(guard(`${entry}/index.md`).code, 2, 'only its documents');
+    assert.equal(guard(`${entry}/index.md`).code, 0, 'its index, whose prose links too');
     assert.equal(guard(`${entry}/photo.png`).code, 2);
     assert.equal(guard(`${entry}/workflow.json`).code, 2);
 });
@@ -511,11 +511,11 @@ test('an amendment is listed under amends, and recorded when the publish is appr
             `${design}/index.md`,
             `---\ntitle: A design\npages: [system/time-base]\namends: [${amends}]\n---\n\nA position.\n`,
         );
-    listing('archive/m1/measure, archive/m1/plan, archive/m1/index, archive/design/writeup');
+    listing('archive/m1/measure, archive/m1/plan, archive/m1/workflow, archive/design/writeup');
     r.commit();
     const wrong = r.wf('approve', '--base', 'main').stderr;
     assert.match(wrong, /amends 'archive\/m1\/plan', which this branch did not change/);
-    assert.match(wrong, /'archive\/m1\/index' under `amends`, which names no document/);
+    assert.match(wrong, /'archive\/m1\/workflow' under `amends`, which names no document/);
     assert.match(wrong, /'archive\/design\/writeup' under `amends`, which names no document/);
 
     listing('archive/m1/measure');

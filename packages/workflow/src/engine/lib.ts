@@ -240,9 +240,10 @@ export function placeOf(rel: string): Place {
     return { area: 'free' };
 }
 
-// What an entry may amend in another: a done entry's stage documents and its statements, to keep
-// a reference in them true. The key is how the amending entry lists the file under `amends` in its
-// `index.md`: its path under the content directory, without its extension.
+// What an entry may amend in another: a done entry's stage documents, its `index.md` and its
+// statements, to restate it so that it stands alone, its links out of itself rewritten as prose
+// saying what they pointed at. The key is how the amending entry lists the file under `amends` in
+// its `index.md`: its path under the content directory, without its extension.
 export function amendKey(rel: string): string | undefined {
     rel = rel.split(path.sep).join('/');
     const archive = ARCHIVE();
@@ -251,18 +252,22 @@ export function amendKey(rel: string): string | undefined {
     if (!slug || !file) return undefined;
     if (!rest.length) {
         const name = /^([a-z]+)\.(md|svx)$/.exec(file)?.[1];
-        return name && hasDocument(name) ? `archive/${slug}/${name}` : undefined;
+        return name && (name == 'index' || hasDocument(name))
+            ? `archive/${slug}/${name}`
+            : undefined;
     }
     const statement =
         file == 'statements' && rest.length == 1 && /^([a-z0-9-]+)\.md$/.exec(rest[0]!);
     return statement ? `archive/${slug}/statements/${statement[1]}` : undefined;
 }
 
-// The entry an `amends` key names, and the stage of the document, when it is one.
+// The entry an `amends` key names, and what of it: the stage of a document, `index` for its
+// `index.md`, or the name of a statement.
 export function amendTarget(
     key: string,
-): { slug: string; stage?: Stage; name?: string } | undefined {
+): { slug: string; stage?: Stage; index?: true; name?: string } | undefined {
     const document = /^archive\/([a-z0-9-]+)\/([a-z]+)$/.exec(key);
+    if (document && document[2] == 'index') return { slug: document[1]!, index: true };
     if (document && hasDocument(document[2]!)) {
         return { slug: document[1]!, stage: document[2]! };
     }
@@ -274,6 +279,10 @@ export function amendTarget(
 export function amendPath(root: string, key: string): string | undefined {
     const target = amendTarget(key);
     if (!target) return undefined;
+    if (target.index) {
+        const svx = `${entryDir(target.slug)}/index.svx`;
+        return fs.existsSync(path.join(root, svx)) ? svx : `${entryDir(target.slug)}/index.md`;
+    }
     return target.stage
         ? documentPath(root, target.slug, target.stage)
         : `${entryDir(target.slug)}/statements/${target.name}.md`;
@@ -333,7 +342,7 @@ export function refusal(
                 if (key && amending?.isDone(place.slug)) {
                     return (
                         `${rel} belongs to entry '${place.slug}', which is done; '${subject.slug}' ` +
-                        'may amend it only at its publish stage, to keep a reference in it true.'
+                        'may amend it only at its publish stage, to restate it so that it stands alone.'
                     );
                 }
                 return `${rel} belongs to entry '${place.slug}', but this branch works on '${subject.slug}'.`;

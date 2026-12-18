@@ -34,14 +34,12 @@ export function documentData(key: string) {
             return record ? [linkOf(record)] : [];
         });
 
-    // What an entry amended, as links: a document by its own key, and a statement by the entry it
-    // belongs to, each once.
+    // What an entry amended, as links: a document by its own key, and an entry's `index` or a
+    // statement by the entry it belongs to, each once.
     const amended = (list: string[]) => {
-        const records = [
-            ...new Set(
-                list.map((k) => (k.includes('/statements/') ? k.split('/statements/')[0]! : k)),
-            ),
-        ].flatMap((k) => cms.get(k) ?? []);
+        const owner = (k: string) =>
+            k.includes('/statements/') ? k.split('/statements/')[0]! : k.replace(/\/index$/, '');
+        const records = [...new Set(list.map(owner))].flatMap((k) => cms.get(k) ?? []);
         return qualified(records);
     };
 
@@ -105,7 +103,7 @@ export function documentData(key: string) {
         changes: doc.kind == 'entry' ? (hooks.entryChanges?.(doc) ?? []) : [],
         revises: doc.kind == 'entry' ? keys(doc.revises) : [],
         revisedBy: doc.kind == 'entry' ? keys(doc.revisedBy) : [],
-        // An entry: the documents of done entries whose references it brought up to date. An
+        // An entry: the documents of done entries it restated, so that each stands alone. An
         // entry or one of its documents: the later entries that did so to it.
         amends: doc.kind == 'entry' ? amended(doc.amends) : [],
         amendedBy: doc.kind == 'entry' || doc.kind == 'entry-document' ? keys(doc.amendedBy) : [],

@@ -69,9 +69,9 @@ const usage = () => `usage: bin/wf <command>
   check [--base <ref>] [--merge]  verify the rules (run by CI); --merge also requires no active entry
   guard                           a Claude Code PreToolUse hook: refuses edits the stage does not allow
 
-At its publish stage an entry may change a done entry's documents and statements, to keep a
-reference in them true; it lists them under "amends" in its index.md, and approve records each
-in the amended entry's history.
+At its publish stage an entry may change a done entry's documents, index.md and statements, to
+restate it so that it stands alone; it lists them under "amends" in its index.md, and approve
+records each in the amended entry's history.
 
 approve, reopen, abandon and resume are the human's to ask for.`;
 
@@ -395,8 +395,8 @@ function approve(root: string, args: Args, io: Output): Result {
     return io.result(0);
 }
 
-// What an entry lists under `amends` in its `index.md`: the documents and statements of done
-// entries it changed, to keep their references into the math notes true.
+// What an entry lists under `amends` in its `index.md`: the documents, indexes and statements of
+// done entries it restated, so that each stands alone.
 function amendsOf(root: string, slug: string): string[] {
     const index = path.join(root, entryDir(slug), 'index.md');
     if (!fs.existsSync(index)) return [];
@@ -419,10 +419,10 @@ function tryWorkflow(root: string, slug: string): Workflow | undefined {
     }
 }
 
-// Writes each amendment into the amended entry's record: the document's new hash, which it is
-// held to from now on, and an event that names the amending entry. The commit of the document's
-// own approval stays, and is where its text before the amendment is found. Returns the entries
-// amended.
+// Writes each amendment into the amended entry's record: an event that names the amending entry
+// and, for a stage document, its new hash, which it is held to from now on. An `index.md` or a
+// statement has no hash, and gets the event alone. The commit of the document's own approval
+// stays, and is where its text before the amendment is found. Returns the entries amended.
 function recordAmendments(root: string, slug: string, commit: string): string[] {
     const amended = new Map<string, Workflow>();
     for (const key of amendsOf(root, slug)) {
@@ -500,7 +500,7 @@ function readiness(
             const file = amendPath(root, key);
             if (!target || !file || target.slug == slug) {
                 problems.push(
-                    `${index} lists '${key}' under \`amends\`, which names no document or statement of another entry.`,
+                    `${index} lists '${key}' under \`amends\`, which names no document, index or statement of another entry.`,
                 );
             } else if (tryWorkflow(root, target.slug)?.stage != 'done') {
                 problems.push(
@@ -523,7 +523,7 @@ function readiness(
                 const key = amendKey(rel);
                 if (!key) {
                     problems.push(
-                        `${rel} belongs to entry '${place.slug}', and is not a document or a statement an entry may amend.`,
+                        `${rel} belongs to entry '${place.slug}', and is not a document, an index or a statement an entry may amend.`,
                     );
                 } else if (!amends.includes(key)) {
                     problems.push(
@@ -803,6 +803,16 @@ function check(root: string, args: Args, io: Output): Result {
         }
     }
     problems.push(...managedProblems(root));
+    // Not a problem, since an entry merged the old way keeps its record: a note of it.
+    for (const [slug, workflow] of workflows) {
+        const lost = danglingCommits(root, workflow);
+        if (lost.length) {
+            io.say(
+                `'${slug}' records commits not in this repository (${lost.join(', ')}); ` +
+                    'entries merge without squashing or rebasing.',
+            );
+        }
+    }
     if (args.flags.merge && active) {
         const stage = workflows.get(active)?.stage;
         problems.push(
@@ -818,6 +828,20 @@ function check(root: string, args: Args, io: Output): Result {
     }
     io.say(`wf check: ok${active ? ` ('${active}' at ${workflows.get(active)?.stage})` : ''}.`);
     return io.result(0);
+}
+
+// The commits an entry's record names, at its approvals and in its history, that the repository
+// does not have: a branch squashed or rebased as it merged leaves its record pointing at commits
+// that are gone.
+function danglingCommits(root: string, workflow: Workflow): string[] {
+    const named = [
+        ...Object.values(workflow.approvals).map((approval) => approval?.commit),
+        ...workflow.events.map((event) => event.commit),
+    ];
+    return [...new Set(named)].filter(
+        (commit): commit is string =>
+            !!commit && tryGit(root, 'cat-file', '-e', `${commit}^{commit}`) === undefined,
+    );
 }
 
 // Managed files changed since `mesearch-wf sync` wrote them: they are the package's, and a change

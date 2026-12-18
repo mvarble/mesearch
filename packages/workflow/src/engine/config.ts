@@ -74,6 +74,8 @@ export interface WorkflowConfig {
     pagesOptional?: string[];
     // The home page's prose, by name within `content`.
     landing?: string;
+    // Every archive entry stands alone: a link out of an entry is an error rather than a warning.
+    standalone?: boolean;
     // The project's own conditions for approving a stage, beside the engine's. Each returns its
     // problems, as sentences.
     checks?: Partial<Record<string, (context: CheckContext) => string[]>>;

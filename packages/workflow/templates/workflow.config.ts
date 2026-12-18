@@ -37,4 +37,5 @@ export default {
         },
     },
     pagesOptional: ['chore'],
+    standalone: true,
 } satisfies WorkflowConfig;

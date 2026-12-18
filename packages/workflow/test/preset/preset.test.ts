@@ -13,12 +13,15 @@ import type { GraphEdge, SiteDocument, SiteSnapshot } from '../../src/site/prese
 // A document of every kind, and a few that are wrong on purpose.
 const root = fileURLToPath(new URL('./fixture', import.meta.url));
 const dates = () => undefined;
-const preset = docsPreset({
+const warnings: string[] = [];
+const options = {
     tracks: ['guide', 'concepts'],
     parts: ['geometry', 'probability'],
     base: '/skoro',
     dates,
-});
+    warn: (message: string) => warnings.push(message),
+};
+const preset = docsPreset(options);
 const store = buildStore({ root, preset });
 const cms = bind(preset.snapshot(store) as SiteSnapshot);
 const messages = store.diagnostics.map((d) => d.message);
@@ -110,6 +113,7 @@ test('an entry lists what it amends, and what it amended says so', () => {
     assert.deepEqual(doc('archive/normal-v2', 'entry').amends, [
         'archive/normal/math',
         'archive/normal/statements/whitening',
+        'archive/normal/index',
     ]);
     assert.deepEqual(doc('archive/normal', 'entry').amendedBy, ['archive/normal-v2']);
     assert.deepEqual(doc('archive/normal/math', 'entry-document').amendedBy, ['archive/normal-v2']);
@@ -274,4 +278,33 @@ test('the workflow record is watched as content', () => {
     assert.ok(preset.include('content/archive/normal/workflow.json'));
     assert.ok(!preset.include('content/archive/normal/data.json'));
     assert.equal(cms.store.docs.has('content/archive/normal/workflow.json'), false);
+});
+
+test('an entry links to itself and to the entries it revises, and warns of anything else', () => {
+    const stands = (message: string) => message.includes('an archive entry stands alone');
+    const out = [
+        "content/archive/normal/implementation.md: links to 'archive/normal-v2' outside its entry",
+        "content/archive/normal/math.svx: `depends_on` names 'math/retraction' outside its entry",
+        "content/archive/normal/math.svx: `depends_on` names 'math/tangent-space' outside its entry",
+    ];
+    // A link out of an entry warns, and fails nothing.
+    assert.deepEqual(
+        warnings
+            .map((message) => message.replace(/; an archive entry stands alone.*$/, ''))
+            .toSorted(),
+        out.toSorted(),
+    );
+    assert.ok(!messages.some(stands));
+    // `normal-v2` revises `normal`, and may link it though it has not started.
+    assert.ok(!warnings.some((message) => message.includes('normal-v2/math')));
+
+    // Where every entry stands alone, each is an error.
+    const strict = buildStore({ root, preset: docsPreset({ ...options, standalone: true }) });
+    const errors = strict.diagnostics.map((d) => d.message).filter(stands);
+    assert.deepEqual(
+        errors
+            .map((message) => message.replace(/; an archive entry stands alone.*$/, ''))
+            .toSorted(),
+        out.toSorted(),
+    );
 });

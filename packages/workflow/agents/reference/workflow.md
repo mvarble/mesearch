@@ -39,19 +39,21 @@ And the commands that move an entry, all of them the user's to give:
 1. **One entry per branch.**
    `.workflow/active` names it.
    A branch changes the files of one entry only, and merges into `main` only once that entry is done or abandoned.
-   What the entry [amends](#amending-a-done-entry) in entries that are done is the one exception.
+   What the entry [restates](#restating-a-done-entry) in entries that are done is the one exception.
 2. **An approved document is frozen.**
    Its hash is recorded when it is approved, and it may change again only after its stage is reopened.
    A checklist is the exception that proves the rule: its boxes are ticked at a later stage, and nothing else in it changes.
-   Once its entry is done, a document changes only by an [amendment](#amending-a-done-entry).
+   Once its entry is done, a document changes only by a [restatement](#restating-a-done-entry).
 3. **Documents come in order.**
    A stage's document is not written before the stage.
 4. **Areas open as the entry advances.**
    {{areas}}
 5. **Approval is a gate, not a formality.**
    `wf approve` refuses {{gates}}
+6. **An entry stands alone.**
+   Its documents refer only to themselves and to earlier, done entries; the site's build enforces it when `standalone` is set.
 
-Anything outside these areas (the workflow's tool, the skills, the site's own code) is not gated.
+Anything outside the areas of rule 4 (the workflow's tool, the skills, the site's own code) is not gated.
 
 ## Managed files
 
@@ -73,27 +75,34 @@ It is not allowed to forget: the history shows every reopening, and git keeps ev
 ## A finished entry
 
 When `publish` is approved the entry is done, `.workflow/active` is removed, and the branch is ready to merge.
+It merges with a merge commit or a fast-forward, never squashed or rebased, so that the commits its record names (each approval's, where each frozen text is found) stay in history.
 A done entry's argument is never edited again.
 When {{project}} later changes what an entry built, a new entry says so with `--revises <slug>`; the site then marks the old entry as revised, and the pages show both under "How this came to be".
 
 An entry set aside with `/wf-abandon` keeps its documents, approved or not, and can be taken up again with `/wf-resume`.
 
-## Amending a done entry
+## Restating a done entry
 
-The archive's documents refer to what changes after them: math notes and their equations and statements, pages and their headings, anything else the project keeps current.
-A reference is kept true: it follows what moves, and where what it cited is gone, the document says in a few words what it was.
-That is the one change a done entry admits.
-What it claimed, measured and weighed stays as it was approved.
+An entry is a standalone story.
+Its documents refer to the entry itself and to earlier entries that are done (one it `revises`, or one finished on or before the day it started), which are frozen as it is, and never to math notes or pages, which keep changing.
+It says the mathematics and the interfaces it rests on in its own words.
+Pages may still link into the archive.
 
-- Only at its `publish` stage may an entry change another's files, and only a done entry's stage documents ({{documents}}) and statements.
+An entry written before this rule may link out of itself.
+It is brought into line once, at some later entry's `publish`: each link out is rewritten as prose that says what its target said when the entry was approved (git has the target as it was at the approval's commit).
+That is the one change a done entry admits, and it is never needed because a page or a note moved, since nothing in an entry points at them.
+What the entry claimed, measured and weighed stays as it was approved; a decision is changed by a new entry with `--revises`, never by a restatement.
+
+- Only at its `publish` stage may an entry change another's files, and only a done entry's stage documents ({{documents}}), its `index.md` and its statements.
   `bin/wf guard` refuses anything else.
-- The entry lists what it changed under `amends` in its `index.md`: a document as `archive/<slug>/<stage>`, a statement as `archive/<slug>/statements/<name>`.
+- The entry lists what it changed under `amends` in its `index.md`: a document as `archive/<slug>/<stage>`, the index as `archive/<slug>/index`, a statement as `archive/<slug>/statements/<name>`.
 - `wf approve` refuses the publish if a done entry's file changed and is not listed, or is listed and did not change.
-  On approval it writes the amended document's new hash into the amended entry's `workflow.json`, with an `amend` event naming the amending entry.
-  The commit of the document's own approval stays in the record, and is where its text before the amendment is.
+  On approval it writes an `amend` event naming the amending entry into the restated entry's `workflow.json`, with a stage document's new hash.
+  The commit of the document's own approval stays in the record, and is where its text before the restatement is.
   Commit every `workflow.json` it names.
-- Nothing mechanical limits an amendment to references: the person who approves the publish reads the diff.
-  Never use an amendment to change what a document argues or measured; that is what a new entry with `--revises` is for.
+- Nothing mechanical limits a restatement to links: the person who approves the publish reads the diff.
+- Until every entry is restated, the site's build warns of each link out of one.
+  Once none is left, the project sets `standalone: true` in `workflow.config.ts`, and from then on the build reports a link out of an entry as an error, as it does a broken link.
 
 ## Revisions within a stage
 
@@ -104,3 +113,4 @@ The archive itself does not record the drafts, only the final text and any reope
 ## Before pushing
 
 Run `bin/wf check`, which checks the rules above against `origin/main`, and the project's own checks, which `AGENTS.md` lists.
+An entry's branch merges without squashing or rebasing; `bin/wf check` names any commit an entry's record holds that history has lost.

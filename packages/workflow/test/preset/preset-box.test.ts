@@ -13,7 +13,7 @@ import type { GraphEdge, SiteDocument, SiteSnapshot } from '../../src/site/prese
 // A document of every kind, and a few that are wrong on purpose.
 const root = fileURLToPath(new URL('./fixture-box', import.meta.url));
 const dates = () => undefined;
-const preset = docsPreset({ tracks: ['guide', 'concepts'], base: '/site', dates });
+const preset = docsPreset({ tracks: ['guide', 'concepts'], base: '/site', dates, warn: () => {} });
 const store = buildStore({ root, preset });
 const cms = bind(preset.snapshot(store) as SiteSnapshot);
 const messages = store.diagnostics.map((d) => d.message);

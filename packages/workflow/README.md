@@ -63,6 +63,7 @@ export default {
     entryFields: { crates: '[]' }, // more frontmatter for a new entry's index.md
     pagesOptional: ['chore'], // kinds whose publish need not change a page
     checks: { publish: (context) => [] }, // the project's own conditions for approving a stage
+    standalone: true, // a link out of an archive entry is a content error, not a warning
 } satisfies WorkflowConfig;
 ```
 
@@ -73,9 +74,20 @@ export default {
 | `code`, `free`    | What counts as code, and paths open at every stage (a ledger of facts, say).                                                                                                                                                                                                                                                                              |
 | `content`, `math` | `site/content` and `math` by default; `math: false` for a project without math notes.                                                                                                                                                                                                                                                                     |
 | `entryFields`     | Frontmatter `bin/wf start` adds to a new entry.                                                                                                                                                                                                                                                                                                           |
+| `standalone`      | Every archive entry stands alone: its documents link only to themselves and to earlier, done entries. With it, the site's build reports a link out of an entry as a content error, as it does a broken link; without it, as a warning. `mesearch-wf init` sets it.                                                                                        |
 | `checks`          | Per stage, a function of the entry (`root`, `slug`, `index`, `text`, `changed`, `list(field)`) returning problems, which `wf approve` reports beside its own.                                                                                                                                                                                             |
 
 `build` and `publish` are stages the engine knows by name: a build is approved only when every checklist box is ticked and the tree is clean, and a publish only when the pages it changed are listed in the entry's `pages` and what it changed in done entries in its `amends`.
+
+### Standalone entries
+
+An archive entry is a standalone story: its documents refer to the entry itself and to earlier entries that are done (one it `revises`, or one finished on or before the day it started), which are frozen as it is, and never to math notes or pages, which keep changing. Pages may link into the archive. The site's build checks every link, `eq:` and `statement:` reference and `depends_on` of an entry's documents, and an entry's branch merges without squashing or rebasing, so that the commits its record names stay in history.
+
+A project whose entries were written before 0.4 moves to this in three steps:
+
+1. Update the package and run `mesearch-wf sync`. The site's build then warns of each link out of an entry, and `bin/wf check` notes the commits a record names that history has lost; neither fails anything.
+2. At some entry's publish, restate the entries that link out: each link becomes prose saying what its target said, and each file changed is listed under `amends` (an entry's `index.md` as `archive/<slug>/index`). What an entry claimed, measured and weighed stays as approved.
+3. When the build warns of none, set `standalone: true` in `workflow.config.ts`, after which a link out of an entry is a content error.
 
 ### Skills
 

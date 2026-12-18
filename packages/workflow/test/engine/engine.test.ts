@@ -1,8 +1,10 @@
-// What the engine adds to what skoro and the box had: managed files, `kinds`, and a config loaded
-// from the project with nothing installed.
+// What the engine adds to what skoro and the box had: managed files, `kinds`, a config loaded
+// from the project with nothing installed, restating a done entry's index, and the commits a
+// record names that history has lost.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -149,4 +151,108 @@ test('the engine loads the project’s config with nothing installed', () => {
         0,
     );
     assert.match(main('status').stderr, /workflow\.config\.ts is missing/);
+});
+
+// A decision that is done, merged into main before the branch the test works on: its writeup
+// approved at `commit`, the root commit unless a test says otherwise.
+const old = 'site/content/archive/old';
+function doneDecision(r: ReturnType<typeof repo>, commit?: string) {
+    r.sh('checkout', '-q', 'main');
+    const writeup = 'Argued, as [the note](../../math/normal/) says.\n';
+    const at = commit ?? r.sh('rev-parse', '--short', 'HEAD').trim();
+    write(
+        r.root,
+        `${old}/index.md`,
+        '---\ntitle: Old\npages: []\n---\n\nSee [the note](../../math/normal/).\n',
+    );
+    write(r.root, `${old}/writeup.md`, writeup);
+    const approved = { date: '2026-01-02', commit: at };
+    write(
+        r.root,
+        `${old}/workflow.json`,
+        JSON.stringify({
+            kind: 'decision',
+            stage: 'done',
+            started: '2026-01-01',
+            finished: '2026-01-02',
+            events: [{ date: '2026-01-01', action: 'start', stage: 'writeup' }],
+            approvals: {
+                writeup: { ...approved, hash: createHash('sha256').update(writeup).digest('hex') },
+                publish: approved,
+            },
+        }),
+    );
+    write(r.root, 'site/content/guide/first/index.md', '---\ntitle: First\norder: 1\n---\n\nHi.\n');
+    r.sh('add', '-A');
+    r.sh('commit', '-qm', 'old');
+    r.sh('checkout', '-qb', 'restate');
+}
+
+test('a publish restates a done entry’s index only when it lists it under amends', () => {
+    const r = repo();
+    doneDecision(r);
+    const design = 'site/content/archive/design';
+    const index = (amends: string) =>
+        write(
+            r.root,
+            `${design}/index.md`,
+            `---\ntitle: A design\npages: [guide/first]\n${amends}---\n\nA position.\n`,
+        );
+    const commit = () => {
+        r.sh('add', '-A');
+        r.sh('commit', '-qm', 'step');
+    };
+    r.wf('start', 'design', '--kind', 'decision');
+    index('');
+    write(r.root, `${design}/writeup.md`, 'Argued.\n');
+    commit();
+    assert.equal(guard(r.root, `${old}/index.md`).code, 2, 'not before its publish');
+    assert.equal(r.wf('approve').code, 0);
+    commit();
+    assert.equal(guard(r.root, `${old}/index.md`).code, 0);
+
+    write(
+        r.root,
+        `${old}/index.md`,
+        '---\ntitle: Old\npages: []\n---\n\nWhat the old note said.\n',
+    );
+    write(
+        r.root,
+        'site/content/guide/first/index.md',
+        '---\ntitle: First\norder: 1\n---\n\nNew.\n',
+    );
+    commit();
+    const unlisted = r.wf('approve', '--base', 'main');
+    assert.equal(unlisted.code, 1);
+    assert.match(unlisted.stderr, /list it as 'archive\/old\/index' under `amends`/);
+
+    index('amends: [archive/old/index]\n');
+    commit();
+    const done = r.wf('approve', '--base', 'main');
+    assert.equal(done.code, 0, done.stderr);
+    assert.match(done.stdout, /Recorded its amendments of 'old'/);
+    const record = JSON.parse(fs.readFileSync(path.join(r.root, `${old}/workflow.json`), 'utf8'));
+    const amend = record.events.at(-1);
+    assert.deepEqual(
+        [amend.action, amend.document, amend.stage, amend.by],
+        ['amend', 'archive/old/index', undefined, 'design'],
+    );
+    commit();
+    const check = r.wf('check', '--base', 'main', '--merge');
+    assert.equal(check.code, 0, check.stderr);
+});
+
+test('check names the commits a record holds that history does not, and fails nothing', () => {
+    const r = repo();
+    doneDecision(r, 'deadbee');
+    const check = r.wf('check', '--base', 'main');
+    assert.equal(check.code, 0, check.stderr);
+    assert.match(
+        check.stdout,
+        /'old' records commits not in this repository \(deadbee\); entries merge without squashing or rebasing\./,
+    );
+    // A record whose commits are all in history says nothing of it.
+    const kept = repo();
+    doneDecision(kept);
+    assert.doesNotMatch(kept.wf('check', '--base', 'main').stdout, /records commits/);
 });

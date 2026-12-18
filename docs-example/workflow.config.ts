@@ -22,4 +22,5 @@ export default {
         writeup: { document: true, unlocks: ['math'] },
     },
     pagesOptional: ['chore'],
+    standalone: true,
 } satisfies WorkflowConfig;
