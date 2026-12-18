@@ -22,7 +22,7 @@ Read the pages that are affected (the tracks under `{{content}}/`, the landing p
 ## Writing
 
 - **The pages.**
-  Add or rewrite the pages that describe what now exists, quoting the real code with `{path:start..end}` fences, and linking the math notes for the mathematics.
+  Add or rewrite the pages that describe what now exists, quoting the real code with `{path:start..end}` fences, and linking the math notes for the mathematics where the project has them.
   A choice a reader would wonder about gets a short `> [!DECISION]` linking the entry that made it.
 - **Drop what is no longer true.**
   A page describes only what now is.
@@ -30,11 +30,14 @@ Read the pages that are affected (the tracks under `{{content}}/`, the landing p
 - **The entry's `index.md`.**
   Replace its opening paragraph with what the entry did, for a reader of the archive, and list every page it changed under `pages`, with whatever else the project's publish lists.
   `wf approve` refuses a changed page that is not listed, and a listed one the branch did not change.
-- **What it amends.**
-  Where the entry moved or removed something a done entry's document refers to (a math note's equation, a page, a heading), change that reference in the done entry's document, and list it under `amends` in the entry's `index.md` (`workflow.md`, under "Amending a done entry").
-  Change nothing else there.
+- **What it restates.**
+  Only when the user asks for legacy entries to be brought into line: in each done entry named, rewrite every link out of it (to a math note, a page, a section, a later entry) as prose that says what its target said when the entry was approved, and list each file changed under `amends` in this entry's `index.md` (`workflow.md`, under "Restating a done entry").
+  Change nothing else there: what it claimed, measured and weighed stays.
+  Never restate an entry because a page or a note moved; entries do not link to them.
 
 Build the site (`cd site && pnpm build`) and fix every warning and broken link.
+The warnings of links out of entries done before the project took up standalone entries are the one exception: they wait until the user asks for those entries to be restated.
+A link out of this entry is no exception.
 Commit as you go.
 
 When the pages are right, run `bin/wf check` and reply that `/wf-approve` finishes the entry, after which the branch is ready to merge.

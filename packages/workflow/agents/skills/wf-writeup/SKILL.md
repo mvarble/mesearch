@@ -51,6 +51,7 @@ What else was considered, and why it lost.
 ```
 
 A long decision (a charter, or several positions) may use its own sections instead, as long as it argues rather than describes.
+The writeup stands alone: say what it needs (the mathematics, the facts, the code as it stands) rather than linking math notes or pages, and link only earlier entries.
 After a reopening, keep a `## Revisions` section saying what changed and why.
 
 Commit each revision.

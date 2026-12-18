@@ -41,6 +41,7 @@ The project's template, where it has one, says what else the plan holds and how 
 
 - Order the tasks so that each builds on finished ones, and what is built works after each.
 - A task says what to do, not how: the how is decided in an earlier stage or in the build.
+- The plan stands alone: say what it needs rather than linking math notes or pages, and link only this entry's documents and earlier entries'.
 
 Commit each revision.
 When the plan is right, reply that `/wf-approve` starts the build.

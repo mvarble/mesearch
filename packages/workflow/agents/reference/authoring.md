@@ -13,13 +13,17 @@ Where the two differ, the project's file wins.
   They describe the project as it stands, quote the code that exists, and only ever describe the current state.
   They are rewritten whenever the project changes, at an entry's `publish` stage, and are grouped in tracks (`TRACKS` in `site/src/lib/site.ts`).
 - **Math notes say what is true**, independently of the project: one idea to a note, at enough length to be worth reading alone.
-  A note the site already has is linked, never rewritten in another document.
+  A page or another note links a note the site already has, rather than rewriting it.
 - **Archive documents discuss what may be.**
   They argue, weigh alternatives and leave room for doubt, as they stood when approved.
   Once approved they are frozen: they may drift from the code, and that is what they are for.
+  Each entry is a standalone story: its documents state the mathematics and the existing interfaces they rest on in their own words, may link the entry's own documents and earlier, done entries' (`workflow.md`, under "Restating a done entry"), and never link a math note or a page, which keep changing under a frozen document.
 
-Before writing about an idea, search for it: `grep -rni '<the idea>' site/content/`.
-If the site explains it, link there.
+Before writing about an idea in a page or a math note, search for it: `grep -rni '<the idea>' site/content/`.
+If a page or a note explains it, link there.
+An archive document restates it instead, in as many words as the argument needs.
+
+A project without math notes (`math: false` in `workflow.config.ts`) writes its mathematics in its pages.
 
 ## Where things go
 
@@ -55,12 +59,13 @@ katex_macros:
   Without it, the first paragraph stands in, so either write one or make the first paragraph a good summary.
 - `depends_on` lists what a reader must understand first: a bare slug is a math note, anything else a key (`concepts/graph`, `archive/normal/math`).
   These are the solid arrows of the map on the Mathematics page, so list real prerequisites, not everything mentioned.
+  An entry's document names only earlier entries' documents in its `depends_on`.
 - A page also needs `order`, its place in its track.
   Its `depends_on` names no page of its own track at its place or after it.
 - Where the mathematics has parts (`MATH_PARTS` in `site/src/lib/site.ts`), a math note needs `part` and `order`, its part and its place within it, and its `depends_on` names math notes alone, none at its own place or after it.
   The build refuses a note that breaks either rule.
 - A page that moves lists the keys it had under `formerly` (`formerly: [start/old-slug]`), so that the entries that name it, frozen once done, still resolve to it.
-- An entry's `index.md` lists the `pages` it changed (written at `publish`), the entries it `revises` (given to `wf start`), and what it `amends` in entries that are done (`workflow.md`, under "Amending a done entry"), with whatever else the project's workflow asks of it.
+- An entry's `index.md` lists the `pages` it changed (written at `publish`), the entries it `revises` (given to `wf start`), and what it `amends` in entries that are done (`workflow.md`, under "Restating a done entry"), with whatever else the project's workflow asks of it.
 
 ## Mathematics, statements and citations
 
@@ -68,6 +73,7 @@ As `markup.md` says, with this site's particulars:
 
 - The site-wide KaTeX macros are in `site/katex.config.ts`; notation for one document goes in its `katex_macros`.
 - A reference into another document names it by its key: `[](eq:math/<slug>/<tag>)`, `[%full](statement:archive/<entry>/<document>/<name>)`.
+  A page or a math note may refer into any document; an archive document only into its own entry's and earlier, done entries'.
 - `Statement` and `Proof` are imported from `$lib/components/Statement.svelte` and `$lib/components/Proof.svelte`.
 - Bibliography entries go in `site/content/references.bib`.
 
@@ -75,6 +81,8 @@ As `markup.md` says, with this site's particulars:
 
 - Write links the way the files sit on disk: `[retractions](../../math/retraction/)`, `[the plan](plan.md)`, `[the guide](../../guide/)`.
   The build rewrites them to the site's URLs and reports a link to a document that does not exist.
+- An archive document links only its own entry's documents and earlier, done entries' (`[the plan](plan.md)`, `[the earlier mathematics](../normal/math.md)`).
+  The build warns of a link out of an entry, and fails on one once the project sets `standalone` in `workflow.config.ts`.
 - A section's anchor is its heading in lowercase, with `$` removed and every run of characters other than `a`–`z` and digits turned into one hyphen: `## Fubini's theorem` is `#fubini-s-theorem`.
   Anchors are not checked, so work them out from the heading as written.
 - Never put a link inside a heading.
