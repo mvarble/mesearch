@@ -87,6 +87,12 @@ export const DEFAULT_DOCUMENTS: Record<string, string> = {
 
 const MARKDOWN = /\.(md|svx)$/;
 
+// Warnings go to the console, prefixed as the content database's own. What has been warned of
+// is kept per destination for the life of the process, so that neither a dev server's rescans nor
+// a build's second pass, which loads the Vite config and makes a preset again, repeats it.
+const consoleWarn = (message: string) => console.warn(`cms: ${message}`);
+const warnedBy = new WeakMap<(message: string) => void, Set<string>>();
+
 // The queries' module: `runtime.js` beside this file once built, `runtime.ts` when run from source.
 const RUNTIME = new URL(
     `./runtime${path.extname(fileURLToPath(import.meta.url))}`,
@@ -148,9 +154,9 @@ export function docsPreset(options: SitePresetOptions): Preset {
     const documentTitles = options.documents ?? DEFAULT_DOCUMENTS;
     const statementComponent = options.statementComponent ?? '$lib/components/Statement.svelte';
     let dates = options.dates;
-    const warn = options.warn ?? ((message: string) => console.warn(`cms: ${message}`));
-    // What has been warned of already, so that a dev server's rescans do not repeat it.
-    const warned = new Set<string>();
+    const warn = options.warn ?? consoleWarn;
+    const warned = warnedBy.get(warn) ?? new Set<string>();
+    warnedBy.set(warn, warned);
 
     for (const track of tracks) {
         if (RESERVED.includes(track) || !/^[a-z0-9-]+$/.test(track)) {

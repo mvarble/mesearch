@@ -11,16 +11,14 @@ import { docsPreset } from '../../src/site/preset/index.ts';
 const root = fileURLToPath(new URL('./fixture-standalone', import.meta.url));
 const dates = () => undefined;
 
+const options = (standalone: boolean) => ({ tracks: ['guide'], dates, standalone });
+
 function build(standalone: boolean) {
     const warnings: string[] = [];
-    const preset = docsPreset({
-        tracks: ['guide'],
-        dates,
-        standalone,
-        warn: (message) => warnings.push(message),
-    });
+    const warn = (message: string) => warnings.push(message);
+    const preset = docsPreset({ ...options(standalone), warn });
     const store = buildStore({ root, preset });
-    return { warnings, errors: store.diagnostics.map((d) => d.message), preset, store };
+    return { warnings, warn, errors: store.diagnostics.map((d) => d.message), preset, store };
 }
 
 const outside = (file: string, what: string, target: string) =>
@@ -48,10 +46,12 @@ test('an entry refers to itself and to entries done by the day it started, or th
 });
 
 test('until a project says its entries stand alone, a link out of one is a warning, given once', () => {
-    const { warnings, errors, preset } = build(false);
+    const { warnings, warn, errors, preset } = build(false);
     assert.ok(!errors.some((message) => message.includes('stands alone')));
     assert.deepEqual(warnings.toSorted(), expected.toSorted());
-    // A dev server's rescan does not repeat them.
+    // A dev server's rescan does not repeat them, nor a build's second pass, which makes a preset
+    // again.
     buildStore({ root, preset });
+    buildStore({ root, preset: docsPreset({ ...options(false), warn }) });
     assert.equal(warnings.length, expected.length);
 });
