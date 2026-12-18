@@ -31,7 +31,9 @@ export interface SitePage extends Common {
     kind: 'page';
     track: string;
     slug: string;
-    // Its position within the track.
+    // The part of its track it belongs to, where the track has parts, and '' where it has none.
+    part: string;
+    // Its position within the part, or within the track where the track has no parts.
     order: number;
     // The entries whose `pages` name this one, by key: the development that
     // made the page say what it says. Newest first.
@@ -125,6 +127,8 @@ export interface SiteSnapshot {
     // The home page's prose, by filename.
     landing?: string;
     tracks: string[];
+    // The parts of each track that has them, in reading order, by track.
+    trackParts: Record<string, string[]>;
     // The parts of the mathematics, in reading order.
     parts: string[];
     documents: SiteDocument[];

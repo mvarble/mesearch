@@ -62,8 +62,12 @@ katex_macros:
   An entry's document names only earlier entries' documents in its `depends_on`.
 - A page also needs `order`, its place in its track.
   Its `depends_on` names no page of its own track at its place or after it.
+- Where its track has parts (`parts` on the track in `TRACKS`, in `site/src/lib/site.ts`), a page needs `part` too, one of its track's part ids, and its `order` is its place within the part.
+  The track is read part by part, then by `order` within each part, and the rule on `depends_on` follows that order: a page may rest on any page of an earlier part.
+  The sidebar and the track's page list the pages under their parts.
+  A page in a track without parts gives no `part`.
 - Where the mathematics has parts (`MATH_PARTS` in `site/src/lib/site.ts`), a math note needs `part` and `order`, its part and its place within it, and its `depends_on` names math notes alone, none at its own place or after it.
-  The build refuses a note that breaks either rule.
+  The build refuses a page or a note that breaks any of these rules: a missing or unknown `part`, a `part` where there are no parts, or a `depends_on` out of order.
 - A page that moves lists the keys it had under `formerly` (`formerly: [start/old-slug]`), so that the entries that name it, frozen once done, still resolve to it.
 - An entry's `index.md` lists the `pages` it changed (written at `publish`), the entries it `revises` (given to `wf start`), and what it `amends` in entries that are done (`workflow.md`, under "Restating a done entry"), with whatever else the project's workflow asks of it.
 

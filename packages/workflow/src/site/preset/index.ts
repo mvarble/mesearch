@@ -50,6 +50,10 @@ export interface SitePresetOptions {
     // The tracks of pages, in reading order. Each is a folder under the content
     // directory, and the first segment of its pages' URLs.
     tracks: string[];
+    // The parts of each track that has them, in reading order, by track. A page of such a track
+    // names the one it belongs to as its `part`, and its place within it as its `order`, and the
+    // track is read part by part. A track without parts is read by `order` alone.
+    trackParts?: Record<string, string[]>;
     // The parts of the mathematics, in reading order. A math note names the one it belongs to as
     // its `part`, and its place within it as its `order`, and rests only on the notes before it.
     // Without parts, the notes are listed by title and may rest on one another in any order.
@@ -124,8 +128,9 @@ type Place =
 // the entries that list it.
 //
 // Frontmatter: every document takes `title`, `summary`, `depends_on` and
-// `katex_macros`. A page also needs an `order` within its track, and a math
-// note a `part` and an `order` within it; an entry may list the `pages` it
+// `katex_macros`. A page also needs an `order` within its track, or, where its
+// track has parts, a `part` and an `order` within it; a math note needs a
+// `part` and an `order` within it; an entry may list the `pages` it
 // changed, the earlier entries it `revises`, and what it `amends` in entries
 // that were done, to restate them so that they stand alone. A page that
 // moved lists the keys it had under `formerly`, so that an entry, frozen once
@@ -135,8 +140,9 @@ type Place =
 //
 // The math notes are read in order, part by part, and each rests only on the
 // notes before it: a note's `depends_on` names math notes alone, and none at
-// its own place or after it. A page's `depends_on` likewise names no page of
-// its own track at its place or after it.
+// its own place or after it. A track is read the same way, part by part where
+// it has parts, and a page's `depends_on` likewise names no page of its own
+// track at its place or after it.
 //
 // An archive entry is a standalone story. Its documents (its `index`, its
 // stage documents and its statements) refer to the entry itself and to earlier
@@ -151,6 +157,12 @@ export function docsPreset(options: SitePresetOptions): Preset {
     const base = options.base ?? '';
     const tracks = [...options.tracks];
     const parts = [...(options.parts ?? [])];
+    const trackParts: Record<string, string[]> = Object.fromEntries(
+        Object.entries(options.trackParts ?? {})
+            .filter(([, ids]) => ids.length)
+            .map(([track, ids]) => [track, [...ids]]),
+    );
+    const partsOf = (track: string) => trackParts[track] ?? [];
     const documentTitles = options.documents ?? DEFAULT_DOCUMENTS;
     const statementComponent = options.statementComponent ?? '$lib/components/Statement.svelte';
     let dates = options.dates;
@@ -161,6 +173,11 @@ export function docsPreset(options: SitePresetOptions): Preset {
     for (const track of tracks) {
         if (RESERVED.includes(track) || !/^[a-z0-9-]+$/.test(track)) {
             throw new Error(`docs preset: '${track}' cannot be a track.`);
+        }
+    }
+    for (const track of Object.keys(trackParts)) {
+        if (!tracks.includes(track)) {
+            throw new Error(`docs preset: parts are given for '${track}', which is no track.`);
         }
     }
     for (const name of Object.keys(documentTitles)) {
@@ -284,6 +301,19 @@ export function docsPreset(options: SitePresetOptions): Preset {
             const fm = new Frontmatter(store.root, file.id, file.frontmatter, 'Page');
             const order = fm.raw('order');
             if (typeof order != 'number') fm.reject('order', 'a number');
+            // A page names its part where its track has parts, and only there.
+            const part = fm.raw('part');
+            const allowed = partsOf(place.track);
+            if (allowed.length) {
+                if (typeof part != 'string' || !allowed.includes(part)) {
+                    fm.reject(
+                        'part',
+                        `one of the parts of the track '${place.track}' (${allowed.join(', ')})`,
+                    );
+                }
+            } else if (fm.has('part')) {
+                fm.reject('part', `left out, since the track '${place.track}' has no parts`);
+            }
             const key = `${place.track}/${place.slug}`;
             const entry: SitePage = {
                 ...common(store, file, fm, key),
@@ -291,6 +321,7 @@ export function docsPreset(options: SitePresetOptions): Preset {
                 track: place.track,
                 slug: place.slug,
                 title: titleOf(fm, file, place.slug),
+                part: typeof part == 'string' && allowed.includes(part) ? part : '',
                 order: typeof order == 'number' ? order : Infinity,
                 entries: [],
             };
@@ -596,6 +627,15 @@ export function docsPreset(options: SitePresetOptions): Preset {
         a.order - b.order ||
         a.key.localeCompare(b.key);
 
+    // A track's pages in reading order: part by part where the track has parts, then by `order`,
+    // then by key.
+    const pageOrder = (a: SitePage, b: SitePage) =>
+        partsOf(a.track).indexOf(a.part) - partsOf(b.track).indexOf(b.part) ||
+        a.order - b.order ||
+        a.key.localeCompare(b.key);
+    // Whether a page has a place in its track's order: a part, where the track has parts.
+    const placedPage = (page: SitePage) => !partsOf(page.track).length || page.part != '';
+
     // The notes are a story read in order, each resting only on the notes before it, and a
     // track's pages likewise.
     function checkOrder(store: Store, records: SiteDocument[]) {
@@ -630,12 +670,13 @@ export function docsPreset(options: SitePresetOptions): Preset {
                 }
             }
         });
+        // A page without a place has been reported already, and is held to nothing here.
         for (const page of records) {
-            if (page.kind != 'page') continue;
+            if (page.kind != 'page' || !placedPage(page)) continue;
             for (const key of page.dependsOn) {
                 const dependency = byKey.get(key)!;
                 if (dependency.kind != 'page' || dependency.track != page.track) continue;
-                if (dependency.order >= page.order) {
+                if (placedPage(dependency) && pageOrder(dependency, page) >= 0) {
                     store.error(
                         page.filename,
                         `${page.filename}: \`depends_on\` names '${key}', which does not come before it in its track.`,
@@ -727,6 +768,7 @@ export function docsPreset(options: SitePresetOptions): Preset {
         snapshot: (store): SiteSnapshot => ({
             landing: store.collection<string>('site').get('landing'),
             tracks,
+            trackParts,
             parts,
             documents: [...documents(store).values()],
             graph: store.collection<Graph>('graph').get('graph') ?? { nodes: [], edges: [] },

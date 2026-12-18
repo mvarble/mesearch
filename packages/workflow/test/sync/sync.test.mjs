@@ -69,7 +69,7 @@ test('init sets a repository up, and the engine runs with nothing installed', as
     );
     const procedure = read(root, '.agents/reference/mesearch/workflow.md');
     assert.match(procedure, /\| `feature` +\| `plan` → `build` → `publish` +\|/);
-    assert.match(procedure, /the code \(`src\/`\) at `build`/);
+    assert.match(procedure, /the code \(`src\/`\) opens at `build`/);
     for (const text of [start, procedure]) assert.doesNotMatch(text, /\{\{/);
 
     // No `node_modules` anywhere: the engine and the config load with Node alone.

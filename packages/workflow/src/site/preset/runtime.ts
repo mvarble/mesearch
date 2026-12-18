@@ -24,10 +24,17 @@ export function bind(snapshot: SiteSnapshot) {
             (record): record is Extract<SiteDocument, { kind: K }> => record.kind == kind,
         );
 
-    // Tracks in their order, then each track's pages by `order`.
+    // A track's parts, in reading order; none for a track without them.
+    const partsOf = (track: string) => snapshot.trackParts[track] ?? [];
+    const partRankOf = (page: SitePage) => {
+        const i = partsOf(page.track).indexOf(page.part);
+        return i < 0 ? Infinity : i;
+    };
+    // Tracks in their order, then each track's pages part by part where it has parts, by `order`.
     const pages = ofKind('page').toSorted(
         (a, b) =>
             rank.get(a.track)! - rank.get(b.track)! ||
+            partRankOf(a) - partRankOf(b) ||
             a.order - b.order ||
             a.key.localeCompare(b.key),
     );
@@ -67,13 +74,28 @@ export function bind(snapshot: SiteSnapshot) {
         // Everything, in reading order: the tracks, the math notes, the archive.
         all: ordered,
         pages: {
-            list: (track?: string): SitePage[] =>
-                track === undefined ? pages : pages.filter((page) => page.track == track),
+            // Every page in reading order, or those of one track, or of one part of a track.
+            list: (track?: string, part?: string): SitePage[] =>
+                track === undefined
+                    ? pages
+                    : pages.filter(
+                          (page) =>
+                              page.track == track && (part === undefined || page.part == part),
+                      ),
+            // A track's parts in reading order, by id; none where the track has no parts.
+            parts: (track: string) => partsOf(track),
+            // A page's place in its track's whole order, from one.
+            position: (key: string) => {
+                const record = byKey.get(key);
+                if (record?.kind != 'page') return 0;
+                const siblings = pages.filter((page) => page.track == record.track);
+                return siblings.findIndex((page) => page.key == key) + 1;
+            },
             get: (key: string) => {
                 const record = byKey.get(key);
                 return record?.kind == 'page' ? record : undefined;
             },
-            // The pages before and after one within its track.
+            // The pages before and after one within its track, across its parts.
             neighbours: (key: string): { prev?: SitePage; next?: SitePage } => {
                 const record = byKey.get(key);
                 if (record?.kind != 'page') return {};

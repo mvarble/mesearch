@@ -75,23 +75,24 @@ export function renderWorkflow(text: string, config: WorkflowConfig): string {
     const stages = stagesOf(config);
     const documents = stages.filter((stage) => config.stages[stage]!.document);
 
+    // Each clause carries its own verb, so that the sentence reads whichever areas it names.
     const areas: string[] = [];
     const mathAt = openers(config, 'math');
     if (math && mathAt.length)
-        areas.push(`The math notes (${code(math)}) open at ${openedAt(mathAt)}`);
+        areas.push(`the math notes (${code(math)}) open at ${openedAt(mathAt)}`);
     const codeAt = openers(config, 'code');
     if (codeAt.length) {
         const what = config.describe?.code ? ` (${config.describe.code})` : '';
-        areas.push(`the code${what} at ${openedAt(codeAt)}`);
+        areas.push(`the code${what} opens at ${openedAt(codeAt)}`);
     }
     const pagesAt = openers(config, 'pages');
     if (pagesAt.length) {
-        areas.push(`the pages (the rest of ${code(`${content}/`)}) at ${openedAt(pagesAt)}`);
+        areas.push(`the pages (the rest of ${code(`${content}/`)}) open at ${openedAt(pagesAt)}`);
     }
     // One sentence to a line, at the indent of the list item the template puts them in.
     const capitalized = (text: string) => text.slice(0, 1).toUpperCase() + text.slice(1);
     const areaSentences = [
-        `${capitalized(areas.join('; '))}.`,
+        ...(areas.length ? [`${capitalized(areas.join('; '))}.`] : []),
         'Without an active entry, code is closed and the rest is open for housekeeping.',
     ];
     if (config.free?.length) {
