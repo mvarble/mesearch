@@ -8,7 +8,8 @@ import type { RequestHandler } from '../../lib/kit';
 export const prerender = true;
 
 // The index format of https://llmstxt.org: a title, a one-paragraph summary, then one section per
-// track, the math notes and the archive, listing each document's Markdown with its summary. Links
+// track, the math notes and the archive, listing each document's Markdown with its summary, in
+// reading order. A track with parts lists its pages under a heading for each part. Links
 // are absolute when the build knows where the site is hosted (`SITE_URL=https://example.org`),
 // and root-relative otherwise.
 export const GET: RequestHandler = () => {
@@ -23,15 +24,27 @@ export const GET: RequestHandler = () => {
             `Everything concatenated: ${origin}${resolve('/llms-full.txt')}`,
         `Source: ${SITE.repo}`,
     ];
-    const section = (
-        title: string,
-        blurb: string,
-        docs: { key: string; title: string; summary: string }[],
-    ) => {
-        lines.push('', `## ${title}`, '', blurb, '');
+    type Listed = { key: string; title: string; summary: string };
+    const list = (docs: Listed[]) => {
         for (const doc of docs) lines.push(`- [${doc.title}](${link(doc.key)}): ${doc.summary}`);
     };
-    for (const track of TRACKS) section(track.title, track.blurb, cms.pages.list(track.id));
+    const section = (title: string, blurb: string, docs: Listed[]) => {
+        lines.push('', `## ${title}`, '', blurb, '');
+        list(docs);
+    };
+    for (const track of TRACKS) {
+        if (!track.parts?.length) {
+            section(track.title, track.blurb, cms.pages.list(track.id));
+            continue;
+        }
+        lines.push('', `## ${track.title}`, '', track.blurb);
+        for (const part of track.parts) {
+            const pages = cms.pages.list(track.id, part.id);
+            if (!pages.length) continue;
+            lines.push('', `### ${part.title}`, '', part.blurb, '');
+            list(pages);
+        }
+    }
     section(MATH.title, MATH.blurb, cms.math.list());
     section(
         ARCHIVE.title,

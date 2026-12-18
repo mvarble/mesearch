@@ -48,7 +48,12 @@ export function documentData(key: string) {
     let next: DocumentLink | undefined;
     if (doc.kind == 'page') {
         const track = TRACKS.find((t) => t.id == doc.track)!;
-        crumbs = [{ title: track.title, href: resolve('/[track=track]', { track: track.id }) }];
+        const href = resolve('/[track=track]', { track: track.id });
+        const part = track.parts?.find((p) => p.id == doc.part);
+        crumbs = [
+            { title: track.title, href },
+            ...(part ? [{ title: part.title, href: `${href}#${part.id}` }] : []),
+        ];
         const neighbours = cms.pages.neighbours(key);
         prev = neighbours.prev && linkOf(neighbours.prev);
         next = neighbours.next && linkOf(neighbours.next);

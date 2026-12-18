@@ -11,6 +11,21 @@ declare module '$site' {
         blurb: string;
     }
 
+    /** A part of the mathematics, or of a track: a group of its documents, read in turn. */
+    export interface Part {
+        id: string;
+        title: string;
+        blurb: string;
+    }
+
+    /**
+     * A track of pages. With `parts`, its pages are read part by part: each names its `part` in
+     * its frontmatter, and its `order` is its place within the part.
+     */
+    export interface Track extends Section {
+        parts?: Part[];
+    }
+
     export const SITE: {
         name: string;
         tagline: string;
@@ -19,9 +34,9 @@ declare module '$site' {
         branch: string;
         version: string;
     };
-    export const TRACKS: Section[];
+    export const TRACKS: Track[];
     export const MATH: Section;
-    export const MATH_PARTS: { id: string; title: string; blurb: string }[];
+    export const MATH_PARTS: Part[];
     /** `about`, when given, is the paragraph the archive's page opens with. */
     export const ARCHIVE: Section & { about?: string };
     export const DOCUMENTS: readonly { name: string; title: string }[];

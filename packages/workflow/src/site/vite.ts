@@ -6,7 +6,8 @@
 //
 // The site lives in `site/` of the repository it documents, and is laid out by convention:
 //
-//     src/lib/site.ts                 its structure: SITE, TRACKS, MATH, ARCHIVE, DOCUMENTS, ...
+//     src/lib/site.ts                 its structure: SITE, TRACKS (each with its parts, if
+//                                     any), MATH, MATH_PARTS, ARCHIVE, DOCUMENTS, ...
 //     src/lib/components/Logo.svelte  its logo, as `<Logo variant="icon" | "lockup" />`
 //     src/lib/server/site.ts          optional: `hooks`, its own additions to the shared pages
 //     katex.config.ts                 its KaTeX macros, as `{ macros }`
@@ -49,7 +50,7 @@ export interface DocsSiteOptions {
 // What a site's `src/lib/site.ts` holds, as far as the build reads it.
 interface SiteModule {
     SITE: { name: string; repo: string; branch?: string };
-    TRACKS: { id: string; title: string }[];
+    TRACKS: { id: string; title: string; parts?: { id: string }[] }[];
     MATH: { id: string; title: string };
     MATH_PARTS?: { id: string }[];
     ARCHIVE: { id: string; title: string };
@@ -94,6 +95,9 @@ export async function docsSite(options: DocsSiteOptions = {}): Promise<Plugin[]>
         preset: docsPreset({
             contentDir: options.contentDir ?? process.env.SITE_CONTENT ?? 'content',
             tracks: site.TRACKS.map((track) => track.id),
+            trackParts: Object.fromEntries(
+                site.TRACKS.map((track) => [track.id, (track.parts ?? []).map((part) => part.id)]),
+            ),
             parts: (site.MATH_PARTS ?? []).map((part) => part.id),
             documents: Object.fromEntries(site.DOCUMENTS.map((doc) => [doc.name, doc.title])),
             sectionTitles: Object.fromEntries(

@@ -23,6 +23,7 @@ Read the pages that are affected (the tracks under `{{content}}/`, the landing p
 
 - **The pages.**
   Add or rewrite the pages that describe what now exists, quoting the real code with `{path:start..end}` fences, and linking the math notes for the mathematics where the project has them.
+  A new page takes its place in its track's reading order: its `order`, and its `part` where the track has parts (`authoring.md`, under "Frontmatter").
   A choice a reader would wonder about gets a short `> [!DECISION]` linking the entry that made it.
 - **Drop what is no longer true.**
   A page describes only what now is.

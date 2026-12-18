@@ -10,8 +10,18 @@ export const SITE = {
     version: '0.0.0',
 } as const;
 
+// `start` is read in parts, as a book is; the other tracks by `order` alone.
 export const TRACKS = [
-    { id: 'start', title: 'Start here', short: 'Start', blurb: 'What the example is.' },
+    {
+        id: 'start',
+        title: 'Start here',
+        short: 'Start',
+        blurb: 'What the example is.',
+        parts: [
+            { id: 'reading', title: 'Reading', blurb: 'How these docs are laid out.' },
+            { id: 'process', title: 'Process', blurb: 'How the project changes.' },
+        ],
+    },
     { id: 'guide', title: 'Guide', short: 'Guide', blurb: 'From what a user writes.' },
     { id: 'concepts', title: 'Concepts', short: 'Concepts', blurb: 'From the foundations.' },
     { id: 'reference', title: 'Reference', short: 'Reference', blurb: 'What to look up.' },

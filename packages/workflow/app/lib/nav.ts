@@ -1,18 +1,19 @@
 // The navigation every page shows: each track's pages, the math notes, and the archive's entries.
 // A site's `+layout.server.ts` builds it with `navigation()` and may add to it, as skoro lists
-// each crate's page under its page of the crates. The math notes are listed by part where the
-// mathematics has parts, each part linking to its first note and holding the rest; the archive
-// lists its entries, each holding its documents, and is folded away outside the archive.
+// each crate's page under its page of the crates. A track's pages are listed by part where the
+// track has parts, and the math notes where the mathematics has parts, each part linking to its
+// first document and holding the rest; the archive lists its entries, each holding its documents,
+// and is folded away outside the archive.
 import { cms } from '$cms';
-import { ARCHIVE, MATH, MATH_PARTS, NAV, TRACKS } from '$site';
+import { ARCHIVE, MATH, MATH_PARTS, NAV, TRACKS, type Part } from '$site';
 
 import { resolve } from '$app/paths';
-import { linkOf, type DocumentLink } from './documents';
+import { linkOf, type DocumentLink, type SiteDocument } from './documents';
 
 /**
  * A link in the navigation. `sub` indents it under the item before it, and `code` sets its title
- * in the monospace face, as for a crate's page. An item with `children` (a part of the
- * mathematics, an entry of the archive) is a group, which the sidebar unfolds only while the
+ * in the monospace face, as for a crate's page. An item with `children` (a part of a track or of
+ * the mathematics, an entry of the archive) is a group, which the sidebar unfolds only while the
  * reader is on one of its children, or anywhere under `within`.
  */
 export type NavItem = Pick<DocumentLink, 'key' | 'title' | 'href' | 'status'> & {
@@ -37,11 +38,29 @@ export interface NavigationOptions {
     items?: (track: string, items: NavItem[]) => NavItem[];
 }
 
+// One group for each part that holds a document, keyed `<prefix>/<part>`, linking to the part's
+// first document and holding them all. A part with no documents yet is left out.
+export function partGroups(
+    prefix: string,
+    parts: Part[],
+    list: (part: string) => SiteDocument[],
+): NavItem[] {
+    return parts.flatMap((part) => {
+        const children = list(part.id).map(linkOf);
+        const first = children[0];
+        return first
+            ? [{ key: `${prefix}/${part.id}`, title: part.title, href: first.href, children }]
+            : [];
+    });
+}
+
 // The tracks in their order, with the math notes placed before the track `NAV.mathBefore` names
 // (after the last track when it names none, or one that is not there), and the archive last.
 export function navigation(options: NavigationOptions = {}): NavSection[] {
-    const tracks: NavSection[] = TRACKS.map((track) => {
-        const items = cms.pages.list(track.id).map(linkOf);
+    const tracks: NavSection[] = TRACKS.map(({ parts, ...track }) => {
+        const items = parts?.length
+            ? partGroups(`${track.id}-part`, parts, (part) => cms.pages.list(track.id, part))
+            : cms.pages.list(track.id).map(linkOf);
         return {
             ...track,
             href: resolve('/[track=track]', { track: track.id }),
@@ -52,20 +71,7 @@ export function navigation(options: NavigationOptions = {}): NavSection[] {
         ...MATH,
         href: resolve('/math'),
         items: MATH_PARTS.length
-            ? MATH_PARTS.flatMap((part) => {
-                  const notes = cms.math.list(part.id).map(linkOf);
-                  const first = notes[0];
-                  return first
-                      ? [
-                            {
-                                key: `math-part/${part.id}`,
-                                title: part.title,
-                                href: first.href,
-                                children: notes,
-                            },
-                        ]
-                      : [];
-              })
+            ? partGroups('math-part', MATH_PARTS, (part) => cms.math.list(part))
             : cms.math.list().map(linkOf),
     };
     const at = NAV.mathBefore ? tracks.findIndex((track) => track.id == NAV.mathBefore) : -1;

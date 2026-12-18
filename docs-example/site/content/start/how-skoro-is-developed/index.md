@@ -1,7 +1,8 @@
 ---
 title: How skoro is developed
 summary: Mathematics first, then the design, a plan, the code, and last the pages that say what is.
-order: 91
+part: process
+order: 1
 ---
 
 Every change to skoro is an entry in the [archive](../../archive/), worked on in a branch of its

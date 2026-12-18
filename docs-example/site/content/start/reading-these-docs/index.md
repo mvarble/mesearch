@@ -1,7 +1,8 @@
 ---
 title: Reading these docs
 summary: Two tracks that say what skoro is, notes of the mathematics, and an archive of how it came to be.
-order: 90
+part: reading
+order: 1
 ---
 
 These docs are kept in four parts, and each answers a different question.

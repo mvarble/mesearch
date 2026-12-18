@@ -11,7 +11,9 @@ export const SITE = {
 } as const;
 
 // The tracks of pages, in reading order: a page belongs to the track named by its folder under
-// `content/`, and is placed within it by its `order`.
+// `content/`, and is placed within it by its `order`. A track may be read in parts, given as
+// `parts: [{ id, title, blurb }, ...]` in reading order, as `MATH_PARTS` gives the mathematics'; each
+// of its pages then names its `part`, and its `order` is its place within the part.
 export const TRACKS = [
     { id: 'start', title: 'Start here', short: 'Start', blurb: 'What {{name}} is.' },
     { id: 'reference', title: 'Reference', short: 'Reference', blurb: 'What to look up.' },
