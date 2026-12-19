@@ -38,7 +38,7 @@ function repoRoot(): string {
 function print(report: SyncReport & { skipped?: string[] }) {
     for (const rel of report.written) console.log(`  wrote    ${rel}`);
     for (const rel of report.updated) console.log(`  updated  ${rel}`);
-    for (const rel of report.removed) console.log(`  removed  ${rel} (no longer shipped)`);
+    for (const rel of report.removed) console.log(`  removed  ${rel} (no longer managed)`);
     for (const rel of report.kept) console.log(`  kept     ${rel} (changed here)`);
     for (const rel of report.skipped ?? [])
         console.log(`  kept     ${rel} (exists; --force to overwrite)`);

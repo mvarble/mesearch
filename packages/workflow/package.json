@@ -51,7 +51,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "check": "tsc -p tsconfig.json --noEmit",
-        "test": "node --test 'test/engine/*.test.ts' 'test/preset/*.test.ts' 'test/sync/*.test.*'",
+        "test": "node --test 'test/engine/*.test.ts' 'test/preset/*.test.ts' 'test/sync/*.test.*' 'test/site/*.test.ts'",
         "prepare": "tsc -p tsconfig.json"
     },
     "dependencies": {

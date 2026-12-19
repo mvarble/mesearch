@@ -24,6 +24,8 @@ If a page or a note explains it, link there.
 An archive document restates it instead, in as many words as the argument needs.
 
 A project without math notes (`math: false` in `workflow.config.ts`) writes its mathematics in its pages.
+Its site has no Mathematics section, in the sidebar, on the home page or in `llms.txt`, and no `/math` page, and `site/src/lib/site.ts` exports no `MATH` or `MATH_PARTS`.
+Its `site/content/math/` holds no notes: the folder is read only as a track named `math`, where `TRACKS` has one.
 
 ## Where things go
 
@@ -58,7 +60,8 @@ katex_macros:
 - `summary` is shown in lists, the sidebar, previews and `llms.txt`.
   Without it, the first paragraph stands in, so either write one or make the first paragraph a good summary.
 - `depends_on` lists what a reader must understand first: a bare slug is a math note, anything else a key (`concepts/graph`, `archive/normal/math`).
-  These are the solid arrows of the map on the Mathematics page, so list real prerequisites, not everything mentioned.
+  In a project without math notes, every item is a key.
+  These are the solid arrows of the map on the Mathematics page (on the Archive page, in a project without math notes), so list real prerequisites, not everything mentioned.
   An entry's document names only earlier entries' documents in its `depends_on`.
 - A page also needs `order`, its place in its track.
   Its `depends_on` names no page of its own track at its place or after it.

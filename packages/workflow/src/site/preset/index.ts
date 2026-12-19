@@ -58,6 +58,10 @@ export interface SitePresetOptions {
     // its `part`, and its place within it as its `order`, and rests only on the notes before it.
     // Without parts, the notes are listed by title and may rest on one another in any order.
     parts?: string[];
+    // Whether the project keeps math notes, as its workflow config's `math: false` says it does
+    // not; `true` by default. Without them, nothing under `math/` is a note, `parts` are ignored,
+    // the name `math` is free for a track, and a bare slug in `depends_on` names nothing.
+    math?: boolean;
     // The documents an entry may hold besides its `index`, by file name, in
     // the order they are written, with the title each takes when its
     // frontmatter gives none.
@@ -102,7 +106,8 @@ const RUNTIME = new URL(
     `./runtime${path.extname(fileURLToPath(import.meta.url))}`,
     import.meta.url,
 );
-const RESERVED = ['math', 'archive'];
+// The folders that are not tracks: `math` only in a project that keeps math notes.
+const RESERVED = (math: boolean) => (math ? ['math', 'archive'] : ['archive']);
 
 type Place =
     | { kind: 'landing' }
@@ -116,7 +121,8 @@ type Place =
 //
 //     landing.{md,svx}                       the home page's prose
 //     <track>/<slug>/index.{md,svx}          a page: what the library is
-//     math/<slug>/index.{md,svx}             a note of mathematics
+//     math/<slug>/index.{md,svx}             a note of mathematics, unless the
+//                                            project keeps none (`math: false`)
 //     archive/<slug>/index.{md,svx}          an entry: one piece of development
 //     archive/<slug>/<name>.{md,svx}         its documents (`math`, `plan`, ...)
 //     archive/<slug>/workflow.json           its stages, as the workflow tool
@@ -126,6 +132,9 @@ type Place =
 // what was proposed and why, and is not rewritten once it is done. The two
 // point at each other: an entry lists the `pages` it changed, and a page shows
 // the entries that list it.
+//
+// In a project without math notes, `math/` is a folder like any other: a
+// track, where the site names one, and otherwise not read.
 //
 // Frontmatter: every document takes `title`, `summary`, `depends_on` and
 // `katex_macros`. A page also needs an `order` within its track, or, where its
@@ -156,7 +165,8 @@ export function docsPreset(options: SitePresetOptions): Preset {
     const contentDir = (options.contentDir ?? 'content').replace(/\/+$/, '');
     const base = options.base ?? '';
     const tracks = [...options.tracks];
-    const parts = [...(options.parts ?? [])];
+    const keepsMath = options.math ?? true;
+    const parts = keepsMath ? [...(options.parts ?? [])] : [];
     const trackParts: Record<string, string[]> = Object.fromEntries(
         Object.entries(options.trackParts ?? {})
             .filter(([, ids]) => ids.length)
@@ -171,7 +181,7 @@ export function docsPreset(options: SitePresetOptions): Preset {
     warnedBy.set(warn, warned);
 
     for (const track of tracks) {
-        if (RESERVED.includes(track) || !/^[a-z0-9-]+$/.test(track)) {
+        if (RESERVED(keepsMath).includes(track) || !/^[a-z0-9-]+$/.test(track)) {
             throw new Error(`docs preset: '${track}' cannot be a track.`);
         }
     }
@@ -191,12 +201,16 @@ export function docsPreset(options: SitePresetOptions): Preset {
     const links = fileLinks({ contentDir, base, homeNames: ['landing'] });
     const { url } = links;
 
-    // The sections are pages of the site that no document makes.
+    // The sections are pages of the site that no document makes. A project without math notes
+    // has no section of them, though it may have a track named `math`.
+    const defaultTitles: Record<string, string> = keepsMath
+        ? { math: 'Mathematics', archive: 'Archive' }
+        : { archive: 'Archive' };
     const sections = new Map(
-        [...tracks, 'math', 'archive'].map((id) => [
+        [...tracks, ...(keepsMath ? ['math'] : []), 'archive'].map((id) => [
             id,
             options.sectionTitles?.[id] ??
-                { math: 'Mathematics', archive: 'Archive' }[id] ??
+                defaultTitles[id] ??
                 id.slice(0, 1).toUpperCase() + id.slice(1),
         ]),
     );
@@ -215,7 +229,7 @@ export function docsPreset(options: SitePresetOptions): Preset {
             return undefined;
         }
         if (name != 'index') return undefined;
-        if (first == 'math') return { kind: 'math', slug };
+        if (first == 'math' && keepsMath) return { kind: 'math', slug };
         if (tracks.includes(first!)) return { kind: 'page', track: first!, slug };
         return undefined;
     };
@@ -437,17 +451,18 @@ export function docsPreset(options: SitePresetOptions): Preset {
     }
 
     // A key as a frontmatter list writes it: whole (`concepts/graph`), or as a
-    // bare slug within `folder`.
+    // bare slug within `folder`. Without a folder, a bare slug names nothing.
     function resolveKey(
         store: Store,
         from: SiteDocument,
         ref: string,
         field: string,
-        folder: string,
+        folder: string | undefined,
         kinds: SiteDocument['kind'][],
     ): string | undefined {
         const cleaned = ref.replace(/^\/+|\/+$/g, '');
-        const key = cleaned.includes('/') ? cleaned : `${folder}/${cleaned}`;
+        const key =
+            cleaned.includes('/') || folder === undefined ? cleaned : `${folder}/${cleaned}`;
         const target = documents(store).get(key);
         if (target && kinds.includes(target.kind)) return key;
         // A page that moved answers to the keys it had.
@@ -467,13 +482,17 @@ export function docsPreset(options: SitePresetOptions): Preset {
 
     function finalize(store: Store) {
         const all = documents(store);
-        const allKinds: SiteDocument['kind'][] = ['page', 'math', 'entry', 'entry-document'];
+        const allKinds: SiteDocument['kind'][] = keepsMath
+            ? ['page', 'math', 'entry', 'entry-document']
+            : ['page', 'entry', 'entry-document'];
+        // A bare slug names a math note, where there are any.
+        const notes = keepsMath ? 'math' : undefined;
         for (const record of all.values()) {
             const raw = written(store).get(record.key)!;
             record.summary = raw.summary(store);
             record.dependsOn = unique(
                 raw.dependsOn
-                    .map((ref) => resolveKey(store, record, ref, 'depends_on', 'math', allKinds))
+                    .map((ref) => resolveKey(store, record, ref, 'depends_on', notes, allKinds))
                     .filter((key): key is string => !!key && key != record.key),
             );
             if (record.kind == 'entry') {
@@ -749,7 +768,7 @@ export function docsPreset(options: SitePresetOptions): Preset {
         doctypes: [
             landing,
             page,
-            math,
+            ...(keepsMath ? [math] : []),
             entry,
             entryDocument,
             workflow,

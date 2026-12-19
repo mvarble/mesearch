@@ -35,7 +35,9 @@ declare module '$site' {
         version: string;
     };
     export const TRACKS: Track[];
-    export const MATH: Section;
+    /** The math notes' section: undefined where the workflow config sets `math: false`. */
+    export const MATH: Section | undefined;
+    /** The parts of the mathematics: none where the workflow config sets `math: false`. */
     export const MATH_PARTS: Part[];
     /** `about`, when given, is the paragraph the archive's page opens with. */
     export const ARCHIVE: Section & { about?: string };
@@ -47,7 +49,10 @@ declare module '$site' {
     export const STAGE_COMMANDS: Record<string, string>;
     /** `about` follows "Every document below links to its Markdown source." in `llms.txt`. */
     export const LLMS: { about: string };
-    /** `mathBefore`: the track the math notes are listed before; after the last by default. */
+    /**
+     * `mathBefore`: the track the math notes are listed before; after the last by default, and
+     * ignored where there are no math notes.
+     */
     export const NAV: { mathBefore?: string };
     export const THEME_KEY: string;
     export const katex: { macros?: Record<string, string>; [option: string]: unknown };

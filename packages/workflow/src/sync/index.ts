@@ -97,7 +97,7 @@ export function managedFiles(root: string, config: WorkflowConfig) {
     ]);
     const single = new Map<string, string>([['bin/wf', BIN_WF]]);
     if (fs.existsSync(path.join(root, 'site'))) {
-        for (const [rel, text] of siteFiles()) single.set(rel, text);
+        for (const [rel, text] of siteFiles(config)) single.set(rel, text);
     }
     return {
         skills,

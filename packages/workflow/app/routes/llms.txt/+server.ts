@@ -8,7 +8,7 @@ import type { RequestHandler } from '../../lib/kit';
 export const prerender = true;
 
 // The index format of https://llmstxt.org: a title, a one-paragraph summary, then one section per
-// track, the math notes and the archive, listing each document's Markdown with its summary, in
+// track, the math notes (where the site keeps any) and the archive, listing each document's Markdown with its summary, in
 // reading order. A track with parts lists its pages under a heading for each part. Links
 // are absolute when the build knows where the site is hosted (`SITE_URL=https://example.org`),
 // and root-relative otherwise.
@@ -45,7 +45,7 @@ export const GET: RequestHandler = () => {
             list(pages);
         }
     }
-    section(MATH.title, MATH.blurb, cms.math.list());
+    if (MATH) section(MATH.title, MATH.blurb, cms.math.list());
     section(
         ARCHIVE.title,
         ARCHIVE.blurb,

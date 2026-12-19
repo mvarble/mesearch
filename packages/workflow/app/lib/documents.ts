@@ -23,7 +23,8 @@ export interface DocumentLink {
 }
 
 // A document's URL, from its key: `<track>/<slug>`, `math/<slug>`, `archive/<slug>` or
-// `archive/<slug>/<name>`.
+// `archive/<slug>/<name>`. In a site without math notes, `math/<slug>` can only be a page of a
+// track named `math`, whose URL is the same.
 export function hrefOf(key: string): string {
     const [first, second, third] = key.split('/') as [string, string, string?];
     if (first == 'math') return resolve('/math/[slug=slug]', { slug: second });

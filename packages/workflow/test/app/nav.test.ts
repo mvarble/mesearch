@@ -53,6 +53,18 @@ describe('navigation', () => {
         ]);
     });
 
+    it('places the math notes after the last track, and the archive last', () => {
+        expect(sections.map((s) => s.id)).toEqual([
+            'start',
+            'guide',
+            'concepts',
+            'reference',
+            'math',
+            'archive',
+        ]);
+        expect(section('math')).toMatchObject({ title: 'Mathematics', href: '/math' });
+    });
+
     it('carries no track’s parts into its section', () => {
         expect(section('start')).not.toHaveProperty('parts');
     });
