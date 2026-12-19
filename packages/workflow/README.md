@@ -105,15 +105,21 @@ export default defineConfig({ plugins: await docsSite() });
 
 `docsSite()` sets up the content database with the docs preset, SvelteKit with mdsvex (KaTeX, callouts, heading anchors, quoted code), and two virtual modules through which the app reads the project:
 
-| `$site`        | from                                                                                                                                                                                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| structure      | `src/lib/site.ts`: `SITE`, `TRACKS` (each with optional `parts`), `MATH`, `ARCHIVE`, `DOCUMENTS`, and optionally `MATH_PARTS`, `KIND_LABELS`, `STATUS_LABELS`, `NAV` (`mathBefore`), `LLMS` (`about`), `THEME_KEY`                  |
-| logo           | `src/lib/components/Logo.svelte`, as `<Logo variant="icon" \| "lockup" />`                                                                                                                                                          |
-| macros         | `katex.config.ts`                                                                                                                                                                                                                   |
-| stages         | `../workflow.config.ts`, for the archive's stage rail                                                                                                                                                                               |
-| `$site/server` | `src/lib/server/site.ts`, if any: `hooks: SiteHooks`, with `entryChanges` (what an entry's page lists under "What it changed" besides its pages) and `markdown` (rewrites for the Markdown export of a component of the site's own) |
+| `$site`        | from                                                                                                                                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| structure      | `src/lib/site.ts`: `SITE`, `TRACKS` (each with optional `parts`), `MATH` (unless `math: false`), `ARCHIVE`, `DOCUMENTS`, and optionally `MATH_PARTS`, `KIND_LABELS`, `STATUS_LABELS`, `NAV` (`mathBefore`), `LLMS` (`about`), `THEME_KEY` |
+| logo           | `src/lib/components/Logo.svelte`, as `<Logo variant="icon" \| "lockup" />`                                                                                                                                                                |
+| macros         | `katex.config.ts`                                                                                                                                                                                                                         |
+| stages         | `../workflow.config.ts`, for the archive's stage rail                                                                                                                                                                                     |
+| `$site/server` | `src/lib/server/site.ts`, if any: `hooks: SiteHooks`, with `entryChanges` (what an entry's page lists under "What it changed" besides its pages) and `markdown` (rewrites for the Markdown export of a component of the site's own)       |
 
 A track with `parts` (`{ id, title, blurb }`, in reading order, as `MATH_PARTS` is for the math notes) is read part by part: each of its pages names its `part` in its frontmatter, its `order` is its place within the part, and the build refuses a page with a missing or unknown `part`, or a `part` in a track without parts. The sidebar, the track's page and `llms.txt` list its pages under their parts, and each page's record in the snapshot carries its `part`. A track without `parts` is read by `order` alone.
+
+A project whose `workflow.config.ts` sets `math: false` keeps no math notes, and its site has no Mathematics section.
+Its `site.ts` need not export `MATH` or `MATH_PARTS`: `$site` has `MATH` undefined and `MATH_PARTS` empty, and the build warns once of either that the site still exports, and ignores it.
+The sidebar, `llms.txt` and the document map leave the math notes out, `NAV.mathBefore` places nothing, and a `TrackCard` for `math` shows nothing.
+`sync` writes no `/math` routes, and removes those an earlier `sync` wrote; the build refuses to run while they are still there.
+The preset reads nothing under `content/math/` as a note: the name is free for a track, and a folder of that name that is no track is not read, as any other such folder.
 
 `sync` writes a wrapper of a few lines for every route the app ships (`src/routes/…`, `src/params/…`) and for what documents import by `$lib` path (`Statement`, `Proof`, `ModelGraph`, `ImageFigure`, `TrackCard`, `graph/spec`). The site keeps its home page and layout, built from `Shell` and the app's other components (`@mvarble/mesearch-workflow/app/lib/components/…`), its colours (`src/styles/tokens/colors.css`, beside `@mvarble/mesearch-workflow/styles/index.css`), and any route and component of its own. `src/app.d.ts` takes the virtual modules' types with `/// <reference types="@mvarble/mesearch-workflow/ambient" />`.
 

@@ -1,6 +1,6 @@
 {
     "name": "@mvarble/mesearch-workflow",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "Documented development: the workflow engine a project's entries go through, the skills that drive it, and the documentation site its records are published on.",
     "license": "MIT",
     "author": "Matthew Varble <matthew@rodent.club>",
@@ -51,7 +51,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "check": "tsc -p tsconfig.json --noEmit",
-        "test": "node --test 'test/engine/*.test.ts' 'test/preset/*.test.ts' 'test/sync/*.test.*'",
+        "test": "node --test 'test/engine/*.test.ts' 'test/preset/*.test.ts' 'test/sync/*.test.*' 'test/site/*.test.ts'",
         "prepare": "tsc -p tsconfig.json"
     },
     "dependencies": {

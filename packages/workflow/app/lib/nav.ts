@@ -1,4 +1,5 @@
-// The navigation every page shows: each track's pages, the math notes, and the archive's entries.
+// The navigation every page shows: each track's pages, the math notes (unless the workflow config
+// sets `math: false`), and the archive's entries.
 // A site's `+layout.server.ts` builds it with `navigation()` and may add to it, as skoro lists
 // each crate's page under its page of the crates. A track's pages are listed by part where the
 // track has parts, and the math notes where the mathematics has parts, each part linking to its
@@ -55,7 +56,8 @@ export function partGroups(
 }
 
 // The tracks in their order, with the math notes placed before the track `NAV.mathBefore` names
-// (after the last track when it names none, or one that is not there), and the archive last.
+// (after the last track when it names none, or one that is not there), and the archive last. A
+// site without math notes has no section of them, and `NAV.mathBefore` places nothing.
 export function navigation(options: NavigationOptions = {}): NavSection[] {
     const tracks: NavSection[] = TRACKS.map(({ parts, ...track }) => {
         const items = parts?.length
@@ -67,16 +69,18 @@ export function navigation(options: NavigationOptions = {}): NavSection[] {
             items: options.items ? options.items(track.id, items) : items,
         };
     });
-    const math: NavSection = {
-        ...MATH,
-        href: resolve('/math'),
-        items: MATH_PARTS.length
-            ? partGroups('math-part', MATH_PARTS, (part) => cms.math.list(part))
-            : cms.math.list().map(linkOf),
-    };
-    const at = NAV.mathBefore ? tracks.findIndex((track) => track.id == NAV.mathBefore) : -1;
-    if (at < 0) tracks.push(math);
-    else tracks.splice(at, 0, math);
+    if (MATH) {
+        const math: NavSection = {
+            ...MATH,
+            href: resolve('/math'),
+            items: MATH_PARTS.length
+                ? partGroups('math-part', MATH_PARTS, (part) => cms.math.list(part))
+                : cms.math.list().map(linkOf),
+        };
+        const at = NAV.mathBefore ? tracks.findIndex((track) => track.id == NAV.mathBefore) : -1;
+        if (at < 0) tracks.push(math);
+        else tracks.splice(at, 0, math);
+    }
     return [
         ...tracks,
         {

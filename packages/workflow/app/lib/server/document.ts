@@ -58,9 +58,10 @@ export function documentData(key: string) {
         prev = neighbours.prev && linkOf(neighbours.prev);
         next = neighbours.next && linkOf(neighbours.next);
     } else if (doc.kind == 'math') {
+        // A math note is read only where the site keeps them, and so has `MATH`.
         const part = MATH_PARTS.find((p) => p.id == doc.part);
         crumbs = [
-            { title: MATH.title, href: resolve('/math') },
+            { title: MATH!.title, href: resolve('/math') },
             ...(part ? [{ title: part.title, href: `${resolve('/math')}#${part.id}` }] : []),
         ];
         // Notes in parts are read in order, one after another; notes without are not.

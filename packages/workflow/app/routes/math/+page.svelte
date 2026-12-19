@@ -1,9 +1,11 @@
 <script lang="ts">
     import DocumentMap from '../../lib/components/DocumentMap.svelte';
     import PageList from '../../lib/components/PageList.svelte';
-    import { MATH, SITE } from '$site';
+    import { MATH as SECTION, SITE } from '$site';
 
     let { data } = $props();
+    // `sync` writes this page only into a site that keeps math notes, which has their section.
+    const MATH = SECTION!;
 </script>
 
 <svelte:head>

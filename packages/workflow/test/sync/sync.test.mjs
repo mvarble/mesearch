@@ -183,6 +183,24 @@ test('init keeps what a repository has, and an existing site is the project’s'
     assert.equal(JSON.parse(read(root, '.claude/settings.json')).hooks.PreToolUse.length, 1);
 });
 
+test('a project without math notes gets every managed file of the site but the Mathematics pages', async () => {
+    const { siteFiles } = await import('../../src/sync/site.ts');
+    const all = [...siteFiles().keys()];
+    const math = all.filter((rel) => rel.startsWith('site/src/routes/math/'));
+    assert.deepEqual(math.toSorted(), [
+        'site/src/routes/math/+page.server.ts',
+        'site/src/routes/math/+page.svelte',
+        'site/src/routes/math/[slug=slug]/+page.server.ts',
+        'site/src/routes/math/[slug=slug]/+page.svelte',
+        'site/src/routes/math/[slug=slug]/+page.ts',
+    ]);
+    assert.deepEqual([...siteFiles({ math: 'notes' }).keys()], all);
+    assert.deepEqual(
+        [...siteFiles({ math: false }).keys()],
+        all.filter((rel) => !math.includes(rel)),
+    );
+});
+
 test('the example site holds the managed wrappers as this version writes them', async () => {
     const { siteFiles } = await import('../../src/sync/site.ts');
     const example = path.resolve(packageDir, '../../docs-example');

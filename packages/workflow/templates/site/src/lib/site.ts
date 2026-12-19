@@ -19,6 +19,8 @@ export const TRACKS = [
     { id: 'reference', title: 'Reference', short: 'Reference', blurb: 'What to look up.' },
 ];
 
+// The math notes' section, with `MATH_PARTS` beside it where the notes are read in parts. A project
+// whose `workflow.config.ts` sets `math: false` leaves both out, and the home page its card.
 export const MATH = {
     id: 'math',
     title: 'Mathematics',

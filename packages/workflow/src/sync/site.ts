@@ -1,12 +1,15 @@
 // The files a documentation site holds that are this package's: a route for every page the app
 // ships, and the components and modules its documents import by their `$lib` paths. Each is a
 // wrapper of a few lines around what the package ships, so that it changes only when the set of
-// pages does, and is written by `mesearch-wf sync`.
+// pages does, and is written by `mesearch-wf sync`. A project without math notes (`math: false`)
+// gets no Mathematics pages.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { listFiles } from '@mvarble/mesearch-cms/agents';
+
+import type { WorkflowConfig } from '../engine/config.ts';
 
 const PACKAGE = '@mvarble/mesearch-workflow';
 
@@ -20,6 +23,8 @@ const DOCUMENT_COMPONENTS = ['Statement', 'Proof', 'ModelGraph', 'ImageFigure', 
 const DOCUMENT_MODULES = ['graph/spec.ts'];
 
 const HEADER = 'Managed by @mvarble/mesearch-workflow, which `mesearch-wf sync` writes it from.';
+// What every managed file of the site says of itself, by which the build knows one.
+export const MANAGED_HEADER = `Managed by ${PACKAGE}`;
 
 const svelteWrapper = (from: string, props: string, use: string) =>
     [
@@ -37,10 +42,11 @@ const svelteWrapper = (from: string, props: string, use: string) =>
 const moduleWrapper = (from: string) => `// ${HEADER}\nexport * from '${from}';\n`;
 
 // The site's managed files, by path from the repository root (the site is in `site/`).
-export function siteFiles(): Map<string, string> {
+export function siteFiles(config: Pick<WorkflowConfig, 'math'> = {}): Map<string, string> {
     const files = new Map<string, string>();
     const routes = path.join(appDir, 'routes');
     for (const rel of listFiles(routes)) {
+        if (config.math === false && rel.startsWith('math/')) continue;
         const from = `${PACKAGE}/app/routes/${rel}`;
         const target = `site/src/routes/${rel}`;
         if (rel.endsWith('.svelte')) {

@@ -7,12 +7,14 @@
         type IndexEntry,
     } from '@mvarble/mesearch-ui';
 
+    import { MATH } from '$site';
     import { MAP_TUNING } from '../map';
 
     // mesearch's map of documents: math notes, and the archive documents that build on them, shown
     // on the Mathematics and Archive pages alike. Solid arrows run from what a document builds on
-    // to the document; dashed lines join documents that link to each other. Its colours are the
-    // site's tokens, handed to the map below.
+    // to the document; dashed lines join documents that link to each other. In a site without math
+    // notes it maps the archive's documents alone, and its legend names no notes. Its colours are
+    // the site's tokens, handed to the map below.
     let {
         nodes,
         links,
@@ -21,7 +23,7 @@
 
     const legend: GraphLegend = {
         kinds: [
-            { kind: 'math', label: 'Math note', shape: 'pill' },
+            ...(MATH ? [{ kind: 'math', label: 'Math note', shape: 'pill' } as const] : []),
             { kind: 'entry-document', label: 'Archive document', shape: 'card' },
         ],
         solid: 'builds on',
@@ -29,7 +31,7 @@
         from: 'Builds on',
         to: 'Built on by',
         related: 'Linked',
-        empty: 'Notes will appear here as they are written.',
+        empty: `${MATH ? 'Notes' : 'Documents'} will appear here as they are written.`,
     };
 </script>
 
